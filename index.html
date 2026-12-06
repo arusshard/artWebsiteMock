@@ -13,19 +13,38 @@
         <h1>AtelierTandem <span class="badge">Local Prototype</span></h1>
         <p class="subtitle">Find an art buddy for critiques, accountability, or co-working sessions.</p>
       </div>
+
+      <!-- Auth-aware Header Controls -->
       <div class="topbar-actions">
-        <button id="openPostModalBtn" class="btn btn-primary">+ Post Your Card</button>
+        <span id="authStatusPill" class="auth-pill hidden"></span>
+        <button id="openPostModalBtn" class="btn btn-primary hidden">+ Post Your Card</button>
+        <button id="openLoginModalBtn" class="btn btn-primary">Log In</button>
+        <button id="logoutBtn" class="btn btn-secondary hidden">Log Out</button>
         <button id="resetDemoBtn" class="btn btn-ghost" title="Reset local changes back to mock-users.json">Reset Demo</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Tag Filter Bar -->
-    <section class="filter-section" aria-label="Filter artists by tag">
+    <!-- Logged-out Banner -->
+    <div id="guestBanner" class="guest-banner">
+      <span><strong>Browsing as Guest:</strong> You can explore cards and filter tags, but contact details and posting are locked until you log in.</span>
+      <button id="bannerLoginBtn" class="btn btn-primary btn-sm">Log In to Connect</button>
+    </div>
+
+    <!-- Tag & Ownership Filter Bar -->
+    <section class="filter-section" aria-label="Filter artists">
       <div class="filter-header">
         <span class="filter-label">Filter by medium or goal:</span>
-        <button id="clearFiltersBtn" class="link-btn hidden">Clear filters</button>
+        <div class="filter-controls-right">
+          <!-- Shown only when logged in -->
+          <div id="myPostsFilterGroup" class="segmented-control hidden" role="group" aria-label="Filter my posts">
+            <button type="button" class="seg-btn active" data-owner-filter="all">All Posts</button>
+            <button type="button" class="seg-btn" data-owner-filter="only-mine">Only My Posts</button>
+            <button type="button" class="seg-btn" data-owner-filter="hide-mine">Hide My Posts</button>
+          </div>
+          <button id="clearFiltersBtn" class="link-btn hidden">Clear tags</button>
+        </div>
       </div>
       <div id="tagFilterBar" class="tag-bar"></div>
     </section>
@@ -36,6 +55,34 @@
     <!-- Artist Feed Grid -->
     <section id="feedGrid" class="feed-grid" aria-live="polite"></section>
   </main>
+
+  <!-- Simulated Login Modal -->
+  <dialog id="loginModal" class="modal">
+    <form id="loginForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Log In (Prototype Simulation)</h3>
+        <button type="button" class="icon-close" data-close="loginModal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Pick an existing mock user to see how "My Posts" works immediately, or enter your own name:</p>
+
+      <label class="field-label" for="loginPresetSelect">Quick-login as existing mock artist</label>
+      <select id="loginPresetSelect">
+        <option value="MinaSketches">MinaSketches (has 1 existing post)</option>
+        <option value="Kaelen_3D">Kaelen_3D (has 1 existing post)</option>
+        <option value="custom">— Enter a new display name below —</option>
+      </select>
+
+      <div id="customLoginNameWrap" class="hidden">
+        <label class="field-label" for="loginCustomName">Your Display Name</label>
+        <input id="loginCustomName" type="text" placeholder="e.g., AlexDraws" maxlength="30" />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="loginModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Continue</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Email Contact Modal -->
   <dialog id="emailModal" class="modal">
@@ -65,12 +112,9 @@
         <h3>Post Your Art Partner Card</h3>
         <button type="button" class="icon-close" data-close="postModal" aria-label="Close">&times;</button>
       </div>
-      <p class="modal-desc">Saved locally in your browser (<code>localStorage</code>) for prototype testing.</p>
+      <p class="modal-desc">Posting as <strong id="postingAsLabel"></strong> (saved in your browser's <code>localStorage</code>).</p>
 
-      <label class="field-label" for="postUsername">Display Name *</label>
-      <input id="postUsername" type="text" required placeholder="e.g., AlexDraws" maxlength="30" />
-
-      <label class="field-label" for="postBio">What are you working on & what kind of buddy do you want? *</label>
+      <label class="field-label" for="postBio">What are you working on &amp; what kind of buddy do you want? *</label>
       <textarea id="postBio" required rows="3" maxlength="220" placeholder="e.g., Learning digital painting & color theory. Looking for a weekly critique swap!"></textarea>
 
       <label class="field-label" for="postTags">Tags (comma-separated) *</label>
