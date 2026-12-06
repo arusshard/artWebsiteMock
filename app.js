@@ -1,36 +1,52 @@
-const STORAGE_KEY = "atelier_tandem_proto_v2";
+const STORAGE_KEY = "atelier_tandem_groups_proto_v1";
 
 let state = {
-  currentUser: null, // null when logged out, or string username when logged in
-  ownerFilter: "all", // "all" | "only-mine" | "hide-mine"
-  users: [],
-  likedIds: [],
-  flaggedIds: [],
-  activeTags: []
+  currentUser: null,
+  activeView: "people", // "people" | "groups"
+  profiles: [],
+  groups: [],
+  filters: {
+    query: "",
+    country: "",
+    language: "",
+    tags: [],
+    onlyMyGroups: false
+  },
+  selectedGroupId: null
 };
 
-// Initialize app
 async function init() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    state = JSON.parse(saved);
-  } else {
-    await loadSeedData();
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      state = JSON.parse(saved);
+    } else {
+      await loadSeedData();
+    }
+  } catch (err) {
+    console.error("Error loading seed data:", err);
   }
   bindEvents();
   render();
 }
 
 async function loadSeedData() {
-  const res = await fetch("./mock-users.json");
-  const seedUsers = await res.json();
+  const res = await fetch("./mock-data.json");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const seed = await res.json();
   state = {
     currentUser: null,
-    ownerFilter: "all",
-    users: seedUsers,
-    likedIds: [],
-    flaggedIds: [],
-    activeTags: []
+    activeView: "people",
+    profiles: seed.profiles,
+    groups: seed.groups,
+    filters: {
+      query: "",
+      country: "",
+      language: "",
+      tags: [],
+      onlyMyGroups: false
+    },
+    selectedGroupId: null
   };
   saveState();
 }
@@ -39,150 +55,186 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function isOwnPost(post) {
-  if (!state.currentUser) return false;
-  return post.username.toLowerCase() === state.currentUser.toLowerCase();
+function openModal(id) {
+  const d = document.getElementById(id);
+  if (!d) return;
+  if (typeof d.showModal === "function") {
+    if (!d.open) d.showModal();
+  } else {
+    d.setAttribute("open", "true");
+  }
 }
 
-// Render Header, Filters & Feed
+function closeModal(id) {
+  const d = document.getElementById(id);
+  if (!d) return;
+  if (typeof d.close === "function" && d.open) {
+    d.close();
+  } else {
+    d.removeAttribute("open");
+  }
+}
+
+function getCurrentProfile() {
+  if (!state.currentUser) return null;
+  return state.profiles.find(
+    (p) => p.username.toLowerCase() === state.currentUser.toLowerCase()
+  );
+}
+
+// ==================== MASTER RENDER ====================
 function render() {
-  renderAuthUI();
-  renderTagBar();
-  renderFeed();
+  renderAuthAndTabs();
+  if (state.activeView === "people") {
+    renderPeopleFilters();
+    renderPeopleGrid();
+  } else {
+    renderGroupsGrid();
+  }
 }
 
-function renderAuthUI() {
+function renderAuthAndTabs() {
   const isLoggedIn = Boolean(state.currentUser);
 
-  document.getElementById("authStatusPill").classList.toggle("hidden", !isLoggedIn);
-  document.getElementById("authStatusPill").textContent = isLoggedIn ? `Signed in as ${state.currentUser}` : "";
+  const authPill = document.getElementById("authStatusPill");
+  authPill.classList.toggle("hidden", !isLoggedIn);
+  authPill.textContent = isLoggedIn ? `Signed in as ${state.currentUser}` : "";
 
-  document.getElementById("openPostModalBtn").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("editProfileBtn").classList.toggle("hidden", !isLoggedIn);
   document.getElementById("logoutBtn").classList.toggle("hidden", !isLoggedIn);
   document.getElementById("openLoginModalBtn").classList.toggle("hidden", isLoggedIn);
   document.getElementById("guestBanner").classList.toggle("hidden", isLoggedIn);
 
-  const filterGroup = document.getElementById("myPostsFilterGroup");
-  filterGroup.classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("openCreateGroupBtn").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("onlyMyGroupsWrap").classList.toggle("hidden", !isLoggedIn);
 
-  if (isLoggedIn) {
-    filterGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.ownerFilter === state.ownerFilter);
-    });
-  }
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.view === state.activeView);
+  });
+
+  document.getElementById("peopleView").classList.toggle("hidden", state.activeView !== "people");
+  document.getElementById("groupsView").classList.toggle("hidden", state.activeView !== "groups");
 }
 
-function getVisibleUsers() {
-  return state.users.filter((u) => {
-    if (state.flaggedIds.includes(u.id)) return false;
+// ==================== PEOPLE VIEW ====================
+function renderPeopleFilters() {
+  const countrySelect = document.getElementById("countryFilter");
+  const langSelect = document.getElementById("languageFilter");
+  const tagBar = document.getElementById("artistTagBar");
 
-    // Apply ownership filter when logged in
-    if (state.currentUser) {
-      const mine = isOwnPost(u);
-      if (state.ownerFilter === "only-mine" && !mine) return false;
-      if (state.ownerFilter === "hide-mine" && mine) return false;
+  const countries = [...new Set(state.profiles.map((p) => p.country).filter(Boolean))].sort();
+  countrySelect.innerHTML =
+    `<option value="">All Countries</option>` +
+    countries.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  countrySelect.value = state.filters.country;
+
+  const languages = [...new Set(state.profiles.flatMap((p) => p.languages || []))].sort();
+  langSelect.innerHTML =
+    `<option value="">All Languages</option>` +
+    languages.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+  langSelect.value = state.filters.language;
+
+  const allArtists = [...new Set(state.profiles.flatMap((p) => p.favorite_artists || []))].sort();
+  tagBar.innerHTML = allArtists
+    .map((tag) => {
+      const active = state.filters.tags.includes(tag);
+      return `<button type="button" class="tag-pill ${active ? "active" : ""}" data-artist-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+    })
+    .join("");
+
+  const hasFilters =
+    Boolean(state.filters.query) ||
+    Boolean(state.filters.country) ||
+    Boolean(state.filters.language) ||
+    state.filters.tags.length > 0;
+  document.getElementById("clearPeopleFiltersBtn").classList.toggle("hidden", !hasFilters);
+}
+
+function getFilteredProfiles() {
+  const q = state.filters.query.toLowerCase().trim();
+  return state.profiles.filter((p) => {
+    if (state.filters.country && p.country !== state.filters.country) return false;
+    if (state.filters.language && !(p.languages || []).includes(state.filters.language)) return false;
+    if (
+      state.filters.tags.length > 0 &&
+      !state.filters.tags.every((t) => (p.favorite_artists || []).includes(t))
+    ) {
+      return false;
     }
-
-    if (state.activeTags.length === 0) return true;
-    return state.activeTags.every((tag) => u.tags.includes(tag));
+    if (q) {
+      const haystack = [
+        p.username,
+        p.town,
+        p.country,
+        p.bio,
+        ...(p.languages || []),
+        ...(p.favorite_artists || [])
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
   });
 }
 
-function renderTagBar() {
-  const tagBar = document.getElementById("tagFilterBar");
-  const clearBtn = document.getElementById("clearFiltersBtn");
-  const visibleUsers = state.users.filter((u) => !state.flaggedIds.includes(u.id));
-
-  const allTags = [...new Set(visibleUsers.flatMap((u) => u.tags))].sort();
-
-  clearBtn.classList.toggle("hidden", state.activeTags.length === 0);
-
-  tagBar.innerHTML = allTags
-    .map((tag) => {
-      const isActive = state.activeTags.includes(tag);
-      return `<button class="tag-pill ${isActive ? "active" : ""}" data-tag="${tag}">${tag}</button>`;
-    })
-    .join("");
-}
-
-function renderFeed() {
-  const grid = document.getElementById("feedGrid");
-  const meta = document.getElementById("resultsMeta");
-  const users = getVisibleUsers();
+function renderPeopleGrid() {
+  const grid = document.getElementById("peopleGrid");
+  const meta = document.getElementById("peopleResultsMeta");
+  const list = getFilteredProfiles();
   const isLoggedIn = Boolean(state.currentUser);
 
-  meta.textContent = `Showing ${users.length} card${users.length === 1 ? "" : "s"}`;
+  meta.textContent = `Showing ${list.length} art lover${list.length === 1 ? "" : "s"}`;
 
-  if (users.length === 0) {
-    grid.innerHTML = `<p>No cards match your current view/filters.</p>`;
+  if (list.length === 0) {
+    grid.innerHTML = `<p>No profiles match those filters yet. Try clearing a filter!</p>`;
     return;
   }
 
-  grid.innerHTML = users
-    .map((user) => {
-      const isLiked = state.likedIds.includes(user.id);
-      const likeCount = user.likes + (isLiked ? 1 : 0);
-      const mine = isOwnPost(user);
+  grid.innerHTML = list
+    .map((person) => {
+      const isMe =
+        isLoggedIn && person.username.toLowerCase() === state.currentUser.toLowerCase();
 
-      // Contact controls depend on login state
-      let contactButtonsHtml = "";
+      let contactHtml = "";
       if (!isLoggedIn) {
-        contactButtonsHtml = `<button class="btn btn-locked btn-sm prompt-login-btn">Log in to connect</button>`;
+        contactHtml = `<button type="button" class="btn btn-locked btn-sm prompt-login-btn">Log in to connect</button>`;
+      } else if (isMe) {
+        contactHtml = `<button type="button" class="btn btn-secondary btn-sm open-edit-profile-inline">Edit Your Profile</button>`;
       } else {
-        const discordBtn = user.contacts?.discord
-          ? `<button
-               class="btn btn-discord btn-sm discord-action"
-               data-handle="${escapeHtml(user.contacts.discord)}"
-               data-username="${escapeHtml(user.username)}"
-               data-tags="${escapeHtml(user.tags.join(" "))}"
-               title="Discord: @${escapeHtml(user.contacts.discord)}">
-               Discord
-             </button>`
+        const discordBtn = person.contacts?.discord
+          ? `<button type="button" class="btn btn-discord btn-sm discord-action" data-handle="${escapeHtml(person.contacts.discord)}">Discord</button>`
           : "";
-
-        const emailBtn = user.contacts?.email
-          ? `<button
-               class="btn btn-secondary btn-sm email-action"
-               data-email="${escapeHtml(user.contacts.email)}"
-               data-username="${escapeHtml(user.username)}"
-               data-tags="${escapeHtml(user.tags.join(" "))}"
-               title="Click to view & copy email">
-               Email
-             </button>`
+        const emailBtn = person.contacts?.email
+          ? `<button type="button" class="btn btn-secondary btn-sm email-action" data-email="${escapeHtml(person.contacts.email)}" data-username="${escapeHtml(person.username)}" data-artists="${escapeHtml((person.favorite_artists || []).slice(0, 2).join(", "))}">Email</button>`
           : "";
-
-        contactButtonsHtml = discordBtn + emailBtn;
+        contactHtml = discordBtn + emailBtn || `<span class="note-muted">No direct contact listed</span>`;
       }
 
-      const tagsHtml = user.tags
-        .map((t) => `<span class="card-tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
+      const artistChips = (person.favorite_artists || [])
+        .map((t) => `<span class="card-tag" data-artist-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
         .join("");
 
-      const topRightAction = mine
-        ? `<button class="flag-btn hide-mine-quick-btn" title="Hide all my posts">Hide mine</button>`
-        : `<button class="flag-btn" data-flag-id="${user.id}" data-flag-name="${escapeHtml(user.username)}" title="Flag post">Flag</button>`;
-
       return `
-        <article class="card ${mine ? "own-card" : ""}">
-          <div class="card-art">${user.artwork_svg}</div>
-          <div class="card-body">
-            <div class="card-top">
-              <div class="username-wrap">
-                <span class="username">${escapeHtml(user.username)}</span>
-                ${mine ? `<span class="you-badge">You</span>` : ""}
-              </div>
-              ${topRightAction}
+        <article class="card ${isMe ? "own-card" : ""}">
+          <div class="card-top">
+            <div>
+              <span class="username">${escapeHtml(person.username)}</span>
+              ${isMe ? `<span class="you-badge">You</span>` : ""}
             </div>
-            <p class="bio">${escapeHtml(user.bio)}</p>
-            <div class="card-tags">${tagsHtml}</div>
-            <div class="card-actions">
-              <div class="contact-group">
-                ${contactButtonsHtml}
-              </div>
-              <button class="like-btn ${isLiked ? "liked" : ""}" data-like-id="${user.id}">
-                ♥ ${likeCount}
-              </button>
-            </div>
+          </div>
+
+          <div class="meta-pills">
+            <span class="meta-chip">📍 ${escapeHtml(person.town)}, ${escapeHtml(person.country)}</span>
+            <span class="meta-chip">💬 ${(person.languages || []).map(escapeHtml).join(", ")}</span>
+          </div>
+
+          <p class="bio">${escapeHtml(person.bio)}</p>
+
+          <div class="card-tags">${artistChips}</div>
+
+          <div class="card-actions">
+            <div class="contact-group">${contactHtml}</div>
           </div>
         </article>
       `;
@@ -190,169 +242,408 @@ function renderFeed() {
     .join("");
 }
 
-// Event Delegation & Handlers
+// ==================== GROUPS VIEW ====================
+function renderGroupsGrid() {
+  const grid = document.getElementById("groupsGrid");
+  const isLoggedIn = Boolean(state.currentUser);
+
+  let groups = state.groups;
+  if (isLoggedIn && state.filters.onlyMyGroups) {
+    groups = groups.filter((g) => g.members.includes(state.currentUser));
+  }
+
+  if (groups.length === 0) {
+    grid.innerHTML = `<p>No groups found for this filter.</p>`;
+    return;
+  }
+
+  grid.innerHTML = groups
+    .map((grp) => {
+      const isMember = isLoggedIn && grp.members.includes(state.currentUser);
+      const postCount = grp.posts?.length || 0;
+
+      const joinBtnHtml = !isLoggedIn
+        ? `<button type="button" class="btn btn-locked btn-sm prompt-login-btn">Log in to join</button>`
+        : isMember
+        ? `<button type="button" class="btn btn-secondary btn-sm toggle-join-btn" data-group-id="${grp.id}">Joined ✓</button>`
+        : `<button type="button" class="btn btn-primary btn-sm toggle-join-btn" data-group-id="${grp.id}">Join Group</button>`;
+
+      return `
+        <article class="card ${isMember ? "own-card" : ""}">
+          <div class="card-top">
+            <span class="username">${escapeHtml(grp.name)}</span>
+          </div>
+
+          <div class="meta-pills">
+            <span class="meta-chip">📍 ${escapeHtml(grp.town)}, ${escapeHtml(grp.country)}</span>
+            <span class="meta-chip">💬 ${escapeHtml(grp.language)}</span>
+            <span class="meta-chip">👥 ${grp.members.length} member${grp.members.length === 1 ? "" : "s"}</span>
+          </div>
+
+          <p class="bio">${escapeHtml(grp.description)}</p>
+
+          <div class="card-actions">
+            <button type="button" class="btn btn-ghost btn-sm open-group-detail-btn" data-group-id="${grp.id}">
+              Meetup Board (${postCount})
+            </button>
+            ${joinBtnHtml}
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function openGroupDetail(groupId) {
+  const grp = state.groups.find((g) => g.id === groupId);
+  if (!grp) return;
+  state.selectedGroupId = groupId;
+
+  const isLoggedIn = Boolean(state.currentUser);
+  const isMember = isLoggedIn && grp.members.includes(state.currentUser);
+
+  document.getElementById("detailGroupName").textContent = grp.name;
+  document.getElementById("detailGroupMeta").textContent =
+    `${grp.town}, ${grp.country} · Language: ${grp.language} · Created by ${grp.creator}`;
+  document.getElementById("detailGroupDesc").textContent = grp.description;
+
+  document.getElementById("detailGroupMembers").innerHTML =
+    `<strong>Members (${grp.members.length}):</strong> ` +
+    grp.members.map((m) => `<span class="member-chip">${escapeHtml(m)}</span>`).join("");
+
+  const postsList = document.getElementById("groupPostsList");
+  if (!grp.posts || grp.posts.length === 0) {
+    postsList.innerHTML = `<p class="note-muted">No meetup proposals posted yet. Be the first to suggest one!</p>`;
+  } else {
+    postsList.innerHTML = grp.posts
+      .map(
+        (post) => `
+        <div class="group-post-item">
+          <div class="gp-top">
+            <span class="gp-title">${escapeHtml(post.title)}</span>
+            ${post.event_date ? `<span class="gp-date">📅 ${escapeHtml(post.event_date)}</span>` : ""}
+          </div>
+          <p class="gp-body">${escapeHtml(post.body)}</p>
+          <span class="gp-author">Posted by <strong>${escapeHtml(post.author)}</strong> · ${escapeHtml(post.created_at)}</span>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  const postForm = document.getElementById("newGroupPostForm");
+  const note = document.getElementById("joinToPostNote");
+
+  if (isMember) {
+    postForm.classList.remove("hidden");
+    note.classList.add("hidden");
+  } else {
+    postForm.classList.add("hidden");
+    note.classList.remove("hidden");
+    note.textContent = isLoggedIn
+      ? "Join this group to post meetup proposals or start discussions."
+      : "Log in and join this group to post meetup proposals.";
+  }
+
+  openModal("groupDetailModal");
+}
+
+function openEditProfileModal() {
+  if (!state.currentUser) return;
+  const existing = getCurrentProfile();
+  document.getElementById("profTown").value = existing?.town || "";
+  document.getElementById("profCountry").value = existing?.country || "";
+  document.getElementById("profLanguages").value = (existing?.languages || []).join(", ");
+  document.getElementById("profBio").value = existing?.bio || "";
+  document.getElementById("profArtists").value = (existing?.favorite_artists || []).join(", ");
+  document.getElementById("profDiscord").value = existing?.contacts?.discord || "";
+  document.getElementById("profEmail").value = existing?.contacts?.email || "";
+  openModal("profileModal");
+}
+
+// ==================== EVENTS ====================
 function bindEvents() {
   document.addEventListener("click", (e) => {
-    // Open Login Modal triggers
+    // View Tabs
+    const navTab = e.target.closest(".nav-tab");
+    if (navTab) {
+      state.activeView = navTab.dataset.view;
+      saveState();
+      render();
+      return;
+    }
+
+    // Login triggers
     if (e.target.closest("#openLoginModalBtn, #bannerLoginBtn, .prompt-login-btn")) {
-      document.getElementById("loginModal").showModal();
+      openModal("loginModal");
       return;
     }
 
-    // Ownership segmented control ("All Posts" | "Only My Posts" | "Hide My Posts")
-    const ownerBtn = e.target.closest("[data-owner-filter]");
-    if (ownerBtn) {
-      state.ownerFilter = ownerBtn.dataset.ownerFilter;
-      saveState();
-      render();
+    // Edit profile triggers
+    if (e.target.closest("#editProfileBtn, .open-edit-profile-inline")) {
+      openEditProfileModal();
       return;
     }
 
-    // Quick "Hide mine" button on user's own card
-    if (e.target.closest(".hide-mine-quick-btn")) {
-      state.ownerFilter = "hide-mine";
-      saveState();
-      render();
-      showToast("Your posts are now hidden from the feed.");
-      return;
-    }
-
-    // Tag filter clicks
-    const tagTarget = e.target.closest("[data-tag]");
-    if (tagTarget) {
-      const tag = tagTarget.dataset.tag;
-      if (state.activeTags.includes(tag)) {
-        state.activeTags = state.activeTags.filter((t) => t !== tag);
+    // Artist tag pill toggle
+    const artistTag = e.target.closest("[data-artist-tag]");
+    if (artistTag) {
+      const tag = artistTag.dataset.artistTag;
+      if (state.filters.tags.includes(tag)) {
+        state.filters.tags = state.filters.tags.filter((t) => t !== tag);
       } else {
-        state.activeTags.push(tag);
+        state.filters.tags.push(tag);
       }
       render();
-      return;
-    }
-
-    // Like toggle (requires login)
-    const likeBtn = e.target.closest("[data-like-id]");
-    if (likeBtn) {
-      if (!state.currentUser) {
-        showToast("Log in first to like cards!");
-        document.getElementById("loginModal").showModal();
-        return;
-      }
-      const id = likeBtn.dataset.likeId;
-      if (state.likedIds.includes(id)) {
-        state.likedIds = state.likedIds.filter((x) => x !== id);
-      } else {
-        state.likedIds.push(id);
-      }
-      saveState();
-      renderFeed();
       return;
     }
 
     // Discord button
     const discordBtn = e.target.closest(".discord-action");
     if (discordBtn) {
-      const { handle } = discordBtn.dataset;
+      const handle = discordBtn.dataset.handle;
       copyText(handle);
       showToast(`Copied Discord handle "@${handle}"! Opening Discord...`);
-      setTimeout(() => {
-        window.open("https://discord.com/app", "_blank", "noopener");
-      }, 600);
+      setTimeout(() => window.open("https://discord.com/app", "_blank", "noopener"), 600);
       return;
     }
 
     // Email button
     const emailBtn = e.target.closest(".email-action");
     if (emailBtn) {
-      const { email, username, tags } = emailBtn.dataset;
-      const intro = `Hi ${username}, I saw your card on AtelierTandem (${tags}) and would love to connect as art partners!`;
+      const { email, username, artists } = emailBtn.dataset;
+      const intro = `Hi ${username}, I saw on AtelierTandem that you also like ${artists || "art"}—would love to connect!`;
       document.getElementById("modalEmailValue").textContent = email;
       document.getElementById("introSnippetEmail").value = intro;
       document.getElementById("mailtoFallbackLink").href =
-        `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Art Partner via AtelierTandem")}&body=${encodeURIComponent(intro)}`;
-      document.getElementById("emailModal").showModal();
+        `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Art Meetup / Chat via AtelierTandem")}&body=${encodeURIComponent(intro)}`;
+      openModal("emailModal");
       return;
     }
 
-    // Flag button (requires login)
-    const flagBtn = e.target.closest("[data-flag-id]");
-    if (flagBtn) {
-      if (!state.currentUser) {
-        showToast("Log in first to flag posts.");
-        document.getElementById("loginModal").showModal();
-        return;
+    // Join / Leave Group
+    const joinBtn = e.target.closest(".toggle-join-btn");
+    if (joinBtn) {
+      if (!state.currentUser) return;
+      const grp = state.groups.find((g) => g.id === joinBtn.dataset.groupId);
+      if (!grp) return;
+      if (grp.members.includes(state.currentUser)) {
+        grp.members = grp.members.filter((m) => m !== state.currentUser);
+        showToast(`Left "${grp.name}"`);
+      } else {
+        grp.members.push(state.currentUser);
+        showToast(`Joined "${grp.name}"!`);
       }
-      const form = document.getElementById("flagForm");
-      form.dataset.targetId = flagBtn.dataset.flagId;
-      document.getElementById("flagTargetName").textContent = flagBtn.dataset.flagName;
-      document.getElementById("flagModal").showModal();
+      saveState();
+      renderGroupsGrid();
       return;
     }
 
-    // Close modal buttons
+    // Open Group Detail / Meetup Board
+    const detailBtn = e.target.closest(".open-group-detail-btn");
+    if (detailBtn) {
+      openGroupDetail(detailBtn.dataset.groupId);
+      return;
+    }
+
+    // Close modal
     const closeBtn = e.target.closest("[data-close]");
     if (closeBtn) {
-      document.getElementById(closeBtn.dataset.close).close();
+      closeModal(closeBtn.dataset.close);
     }
   });
 
-  // Hover swap on Discord buttons
+  // Hover preview for Discord buttons
   document.addEventListener("mouseover", (e) => {
-    const discordBtn = e.target.closest(".discord-action");
-    if (discordBtn) {
-      discordBtn.textContent = `@${discordBtn.dataset.handle}`;
-    }
+    const btn = e.target.closest(".discord-action");
+    if (btn) btn.textContent = `@${btn.dataset.handle}`;
   });
-
   document.addEventListener("mouseout", (e) => {
-    const discordBtn = e.target.closest(".discord-action");
-    if (discordBtn) {
-      discordBtn.textContent = "Discord";
-    }
+    const btn = e.target.closest(".discord-action");
+    if (btn) btn.textContent = "Discord";
   });
 
-  // Login modal dropdown toggle
+  // People search & select filters
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    state.filters.query = e.target.value;
+    renderPeopleGrid();
+    renderPeopleFilters();
+  });
+
+  document.getElementById("countryFilter").addEventListener("change", (e) => {
+    state.filters.country = e.target.value;
+    renderPeopleGrid();
+    renderPeopleFilters();
+  });
+
+  document.getElementById("languageFilter").addEventListener("change", (e) => {
+    state.filters.language = e.target.value;
+    renderPeopleGrid();
+    renderPeopleFilters();
+  });
+
+  document.getElementById("clearPeopleFiltersBtn").addEventListener("click", () => {
+    state.filters.query = "";
+    state.filters.country = "";
+    state.filters.language = "";
+    state.filters.tags = [];
+    document.getElementById("searchInput").value = "";
+    render();
+  });
+
+  // Only My Groups checkbox
+  document.getElementById("onlyMyGroupsCheck").addEventListener("change", (e) => {
+    state.filters.onlyMyGroups = e.target.checked;
+    renderGroupsGrid();
+  });
+
+  // Login dropdown
   document.getElementById("loginPresetSelect").addEventListener("change", (e) => {
     const isCustom = e.target.value === "custom";
     document.getElementById("customLoginNameWrap").classList.toggle("hidden", !isCustom);
     document.getElementById("loginCustomName").required = isCustom;
   });
 
-  // Submit Login
+  // Login Submit
   document.getElementById("loginForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const preset = document.getElementById("loginPresetSelect").value;
-    const chosenName =
+    const name =
       preset === "custom"
         ? document.getElementById("loginCustomName").value.trim()
         : preset;
+    if (!name) return;
 
-    if (!chosenName) return;
-
-    state.currentUser = chosenName;
-    state.ownerFilter = "all";
+    state.currentUser = name;
     saveState();
-    document.getElementById("loginModal").close();
+    closeModal("loginModal");
     render();
-    showToast(`Logged in as ${chosenName}`);
+
+    // If new custom user doesn't have a profile card yet, prompt them to fill it out
+    if (!getCurrentProfile()) {
+      showToast(`Welcome ${name}! Fill out your art profile so others can find you.`);
+      openEditProfileModal();
+    } else {
+      showToast(`Signed in as ${name}`);
+    }
   });
 
   // Logout
   document.getElementById("logoutBtn").addEventListener("click", () => {
     state.currentUser = null;
-    state.ownerFilter = "all";
+    state.filters.onlyMyGroups = false;
+    document.getElementById("onlyMyGroupsCheck").checked = false;
     saveState();
     render();
-    showToast("Logged out — viewing as guest.");
+    showToast("Logged out — browsing as guest.");
   });
 
-  // Clear filters
-  document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-    state.activeTags = [];
+  // Save Profile Form
+  document.getElementById("profileForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!state.currentUser) return;
+
+    const town = document.getElementById("profTown").value.trim();
+    const country = document.getElementById("profCountry").value.trim();
+    const languages = document
+      .getElementById("profLanguages")
+      .value.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const bio = document.getElementById("profBio").value.trim();
+    const favorite_artists = document
+      .getElementById("profArtists")
+      .value.split(",")
+      .map((t) => t.trim().toLowerCase().replace(/\s+/g, "-"))
+      .filter(Boolean)
+      .map((t) => (t.startsWith("#") ? t : `#${t}`));
+    const discord = document.getElementById("profDiscord").value.trim().replace(/^@/, "");
+    const email = document.getElementById("profEmail").value.trim();
+
+    const existing = getCurrentProfile();
+    if (existing) {
+      Object.assign(existing, {
+        town,
+        country,
+        languages,
+        bio,
+        favorite_artists,
+        contacts: { discord: discord || null, email: email || null }
+      });
+    } else {
+      state.profiles.unshift({
+        id: `usr_${Date.now()}`,
+        username: state.currentUser,
+        town,
+        country,
+        languages,
+        bio,
+        favorite_artists,
+        contacts: { discord: discord || null, email: email || null }
+      });
+    }
+
+    saveState();
+    closeModal("profileModal");
     render();
+    showToast("Profile saved!");
   });
 
-  // Copy buttons inside Email modal
+  // Open Create Group Modal
+  document.getElementById("openCreateGroupBtn").addEventListener("click", () => {
+    if (!state.currentUser) return;
+    openModal("createGroupModal");
+  });
+
+  // Create Group Submit
+  document.getElementById("createGroupForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!state.currentUser) return;
+
+    const newGroup = {
+      id: `grp_${Date.now()}`,
+      name: document.getElementById("grpName").value.trim(),
+      town: document.getElementById("grpTown").value.trim(),
+      country: document.getElementById("grpCountry").value.trim(),
+      language: document.getElementById("grpLanguage").value.trim(),
+      description: document.getElementById("grpDesc").value.trim(),
+      creator: state.currentUser,
+      members: [state.currentUser],
+      posts: []
+    };
+
+    state.groups.unshift(newGroup);
+    saveState();
+    e.target.reset();
+    closeModal("createGroupModal");
+    renderGroupsGrid();
+    showToast(`Created group "${newGroup.name}"!`);
+  });
+
+  // Post Meetup to Group
+  document.getElementById("newGroupPostForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!state.currentUser || !state.selectedGroupId) return;
+    const grp = state.groups.find((g) => g.id === state.selectedGroupId);
+    if (!grp) return;
+
+    grp.posts.unshift({
+      id: `post_${Date.now()}`,
+      author: state.currentUser,
+      title: document.getElementById("gpTitle").value.trim(),
+      event_date: document.getElementById("gpDate").value.trim(),
+      body: document.getElementById("gpBody").value.trim(),
+      created_at: "Just now"
+    });
+
+    saveState();
+    e.target.reset();
+    openGroupDetail(grp.id);
+    renderGroupsGrid();
+    showToast("Meetup proposal posted!");
+  });
+
+  // Copy buttons in Email modal
   document.getElementById("copyEmailBtn").addEventListener("click", () => {
     copyText(document.getElementById("modalEmailValue").textContent);
     showToast("Email address copied!");
@@ -363,76 +654,17 @@ function bindEvents() {
     showToast("Intro message copied!");
   });
 
-  // Open New Post Modal (only works if logged in)
-  document.getElementById("openPostModalBtn").addEventListener("click", () => {
-    if (!state.currentUser) return;
-    document.getElementById("postingAsLabel").textContent = state.currentUser;
-    document.getElementById("postModal").showModal();
-  });
-
-  // Submit New Post
-  document.getElementById("newPostForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!state.currentUser) return;
-
-    const bio = document.getElementById("postBio").value.trim();
-    const rawTags = document.getElementById("postTags").value.split(",");
-    const discord = document.getElementById("postDiscord").value.trim().replace(/^@/, "");
-    const email = document.getElementById("postEmail").value.trim();
-
-    const tags = rawTags
-      .map((t) => t.trim().toLowerCase().replace(/\s+/g, "-"))
-      .filter(Boolean)
-      .map((t) => (t.startsWith("#") ? t : `#${t}`));
-
-    const newUser = {
-      id: `usr_${Date.now()}`,
-      username: state.currentUser,
-      bio,
-      tags: tags.length ? tags : ["#art-buddy"],
-      contacts: {
-        discord: discord || null,
-        email: email || null
-      },
-      likes: 1,
-      artwork_svg: generatePlaceholderSvg(state.currentUser + Date.now())
-    };
-
-    state.users.unshift(newUser);
-    // Ensure the user can immediately see their new post if they had "hide-mine" active
-    if (state.ownerFilter === "hide-mine") {
-      state.ownerFilter = "all";
-    }
-    saveState();
-    e.target.reset();
-    document.getElementById("postModal").close();
-    render();
-    showToast("Your card is live!");
-  });
-
-  // Submit Flag
-  document.getElementById("flagForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const targetId = e.target.dataset.targetId;
-    if (targetId && !state.flaggedIds.includes(targetId)) {
-      state.flaggedIds.push(targetId);
-      saveState();
-      render();
-      showToast("Post flagged and hidden from your feed.");
-    }
-    document.getElementById("flagModal").close();
-  });
-
-  // Reset Demo Data
+  // Reset Demo
   document.getElementById("resetDemoBtn").addEventListener("click", async () => {
     localStorage.removeItem(STORAGE_KEY);
     await loadSeedData();
+    document.getElementById("searchInput").value = "";
+    document.getElementById("onlyMyGroupsCheck").checked = false;
     render();
-    showToast("Prototype reset to guest view & original mock users.");
+    showToast("Reset to initial profiles and groups.");
   });
 }
 
-// Helpers
 function copyText(text) {
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).catch(() => {});
@@ -454,15 +686,6 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function generatePlaceholderSvg(seed) {
-  const hue = [...seed].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 360;
-  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'>
-    <rect width='600' height='360' fill='hsl(${hue}, 65%, 90%)'/>
-    <circle cx='300' cy='180' r='90' fill='hsl(${hue}, 70%, 55%)' opacity='0.8'/>
-    <circle cx='355' cy='145' r='55' fill='hsl(${(hue + 50) % 360}, 75%, 60%)' opacity='0.7'/>
-  </svg>`;
 }
 
 init();
