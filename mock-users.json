@@ -64,6 +64,71 @@
         "discord": "sofia_prado",
         "email": "sofia.madrid@example.com"
       }
+    },
+    {
+      "id": "usr_06",
+      "username": "Mateo",
+      "town": "Buenos Aires",
+      "country": "Argentina",
+      "languages": ["Spanish", "English", "Italian"],
+      "bio": "Love Latin American surrealism, kinetic art, and street murals. Looking for language exchange partners who enjoy talking about exhibitions.",
+      "favorite_artists": ["#remedios-varo", "#julio-le-parc", "#leonora-carrington", "#surrealism"],
+      "contacts": {
+        "discord": "mateo_ba",
+        "email": "mateo.arte@example.com"
+      }
+    },
+    {
+      "id": "usr_07",
+      "username": "Hannah",
+      "town": "London",
+      "country": "United Kingdom",
+      "languages": ["English", "French"],
+      "bio": "Regular at Tate Modern and the National Gallery. Big admirer of Turner's atmospheric skies and post-impressionist color.",
+      "favorite_artists": ["#turner", "#monet", "#hilma-af-klint", "#impressionism"],
+      "contacts": {
+        "discord": "hannah_tate",
+        "email": null
+      }
+    },
+    {
+      "id": "usr_08",
+      "username": "Yuki",
+      "town": "Kyoto",
+      "country": "Japan",
+      "languages": ["Japanese", "German", "English"],
+      "bio": "Studying conservation and traditional mineral pigments. Enjoy comparing Japanese Nihonga painting with European Expressionism.",
+      "favorite_artists": ["#hokusai", "#kandinsky", "#nihonga", "#expressionism"],
+      "contacts": {
+        "discord": "yuki_kyoto",
+        "email": "yuki.pigments@example.com"
+      }
+    },
+    {
+      "id": "usr_09",
+      "username": "Marco",
+      "town": "Milan",
+      "country": "Italy",
+      "languages": ["Italian", "English"],
+      "bio": "Industrial designer passionate about Italian Futurism, Bauhaus typography, and Renaissance perspective.",
+      "favorite_artists": ["#bauhaus", "#boccioni", "#caravaggio", "#renaissance"],
+      "contacts": {
+        "discord": null,
+        "email": "marco.milano@example.com"
+      }
+    },
+    {
+      "id": "usr_10",
+      "username": "Amelie",
+      "town": "Paris",
+      "country": "France",
+      "languages": ["French", "Japanese", "English"],
+      "bio": "Japonisme researcher and weekend Musée d'Orsay wanderer. Always happy to meet travelers or locals for a gallery afternoon.",
+      "favorite_artists": ["#hiroshige", "#degas", "#berthe-morisot", "#ukiyo-e"],
+      "contacts": {
+        "discord": "amelie_orsay",
+        "email": "amelie.paris@example.com"
+      }
     }
   ],
   "groups": [
@@ -81,7 +146,7 @@
           "id": "post_101",
           "author": "Mina",
           "title": "Sunday afternoon at Lenbachhaus (Blue Rider collection)",
-          "event_date": "Sunday, Dec 14 · 14:00",
+          "event_date": "Sunday, Dec 13 · 14:00",
           "body": "Planning to check out the Franz Marc and Kandinsky rooms this Sunday! Let's meet by the main ticket desk at 14:00.",
           "created_at": "2 days ago"
         }
@@ -89,21 +154,29 @@
     },
     {
       "id": "grp_02",
-      "name": "Ukiyo-e & Printmaking Enthusiasts",
+      "name": "Ukiyo-e & Japonisme Enthusiasts",
       "town": "Online",
       "country": "Global",
-      "language": "English / Japanese",
-      "description": "A cross-cultural group for fans of Hokusai, Hiroshige, and Japanese printmaking. Monthly online show-and-tell of favorite prints & books.",
+      "language": "English / Japanese / French",
+      "description": "A cross-cultural group for fans of Hokusai, Hiroshige, and how Japanese woodblock prints influenced European Impressionism.",
       "creator": "Kenji",
-      "members": ["Kenji", "Claire"],
+      "members": ["Kenji", "Claire", "Amelie", "Yuki"],
       "posts": [
         {
           "id": "post_102",
           "author": "Kenji",
           "title": "Online Chat: Favorite lesser-known Hiroshige series",
-          "event_date": "Saturday, Dec 20 · 19:00 JST / 11:00 CET",
+          "event_date": "Saturday, Dec 19 · 19:00 JST / 11:00 CET",
           "body": "Hop on Discord voice/text for an hour—bring 2 or 3 favorite woodblock prints to share and talk about!",
           "created_at": "1 day ago"
+        },
+        {
+          "id": "post_103",
+          "author": "Amelie",
+          "title": "Reading thread: Van Gogh & Degas collecting Japanese prints",
+          "event_date": "",
+          "body": "Found a great digitized catalog of the prints Vincent van Gogh collected in Paris—happy to share the link if anyone wants to discuss!",
+          "created_at": "5 hours ago"
         }
       ]
     },
@@ -115,7 +188,58 @@
       "language": "French / English",
       "description": "Exploring Musée des Beaux-Arts de Lyon and trading notes on Monet, Morisot, and post-impressionist color theory.",
       "creator": "Claire",
-      "members": ["Claire", "Sofia"],
+      "members": ["Claire", "Hannah", "Amelie"],
+      "posts": []
+    },
+    {
+      "id": "grp_04",
+      "name": "Surrealism & Dreamscapes Reading/Viewing Circle",
+      "town": "Online",
+      "country": "Global",
+      "language": "Spanish / English",
+      "description": "Dedicated to Remedios Varo, Leonora Carrington, Goya's Black Paintings, and symbolic storytelling in art.",
+      "creator": "Sofia",
+      "members": ["Sofia", "Mateo"],
+      "posts": [
+        {
+          "id": "post_104",
+          "author": "Mateo",
+          "title": "Deep-dive call on Remedios Varo's 'Creation of the Birds'",
+          "event_date": "Thursday, Dec 17 · 20:00 CET / 16:00 ART",
+          "body": "Let's spend 45 minutes unpacking the alchemy and musical symbolism in Varo's triptychs. Bilingual ES/EN welcome!",
+          "created_at": "3 days ago"
+        }
+      ]
+    },
+    {
+      "id": "grp_05",
+      "name": "Bauhaus, Architecture & Modern Design",
+      "town": "Berlin",
+      "country": "Germany",
+      "language": "German / English / Italian",
+      "description": "For fans of Paul Klee, Bauhaus functionalism, brutalist landmarks, and architectural photography walks.",
+      "creator": "Lukas",
+      "members": ["Lukas", "Marco"],
+      "posts": [
+        {
+          "id": "post_105",
+          "author": "Lukas",
+          "title": "Photo & Architecture Walk around Hansaviertel",
+          "event_date": "Saturday, Dec 19 · 11:00",
+          "body": "Walking tour of the 1957 Interbau modernist buildings near Tiergarten, followed by warm drinks.",
+          "created_at": "1 day ago"
+        }
+      ]
+    },
+    {
+      "id": "grp_06",
+      "name": "London Gallery Hoppers (Tate & National Gallery)",
+      "town": "London",
+      "country": "United Kingdom",
+      "language": "English",
+      "description": "Low-key weekend visits to free permanent collections and special exhibitions across London.",
+      "creator": "Hannah",
+      "members": ["Hannah", "Claire"],
       "posts": []
     }
   ]
