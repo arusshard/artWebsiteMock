@@ -1,2 +1,2 @@
 # artWebsiteMock
-Mock up for an art website
+Mock up for an art website, concept changed
