@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AtelierTandem — Art Partner Directory (Prototype)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>AtelierTandem <span class="badge">Local Prototype</span></h1>
+        <p class="subtitle">Find an art buddy for critiques, accountability, or co-working sessions.</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="openPostModalBtn" class="btn btn-primary">+ Post Your Card</button>
+        <button id="resetDemoBtn" class="btn btn-ghost" title="Reset local changes back to mock-users.json">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tag Filter Bar -->
+    <section class="filter-section" aria-label="Filter artists by tag">
+      <div class="filter-header">
+        <span class="filter-label">Filter by medium or goal:</span>
+        <button id="clearFiltersBtn" class="link-btn hidden">Clear filters</button>
+      </div>
+      <div id="tagFilterBar" class="tag-bar"></div>
+    </section>
+
+    <!-- Results Count -->
+    <div id="resultsMeta" class="results-meta"></div>
+
+    <!-- Artist Feed Grid -->
+    <section id="feedGrid" class="feed-grid" aria-live="polite"></section>
+  </main>
+
+  <!-- Email Contact Modal -->
+  <dialog id="emailModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Connect via Email</h3>
+        <button class="icon-close" data-close="emailModal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Email address is hidden from page scrapers until you click here:</p>
+      <div class="copy-box">
+        <code id="modalEmailValue"></code>
+        <button id="copyEmailBtn" class="btn btn-primary btn-sm">Copy Email</button>
+      </div>
+      <label class="field-label" for="introSnippetEmail">Suggested intro message (optional):</label>
+      <textarea id="introSnippetEmail" class="snippet-box" rows="3" readonly></textarea>
+      <div class="modal-footer">
+        <button id="copyIntroEmailBtn" class="btn btn-secondary btn-sm">Copy Intro</button>
+        <a id="mailtoFallbackLink" href="#" class="btn btn-ghost btn-sm">Open Mail App</a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Create Post Modal -->
+  <dialog id="postModal" class="modal">
+    <form id="newPostForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Post Your Art Partner Card</h3>
+        <button type="button" class="icon-close" data-close="postModal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Saved locally in your browser (<code>localStorage</code>) for prototype testing.</p>
+
+      <label class="field-label" for="postUsername">Display Name *</label>
+      <input id="postUsername" type="text" required placeholder="e.g., AlexDraws" maxlength="30" />
+
+      <label class="field-label" for="postBio">What are you working on & what kind of buddy do you want? *</label>
+      <textarea id="postBio" required rows="3" maxlength="220" placeholder="e.g., Learning digital painting & color theory. Looking for a weekly critique swap!"></textarea>
+
+      <label class="field-label" for="postTags">Tags (comma-separated) *</label>
+      <input id="postTags" type="text" required placeholder="e.g., #digital-art, #critique-swap, #beginners-welcome" />
+
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="postDiscord">Discord Username (optional)</label>
+          <input id="postDiscord" type="text" placeholder="alexdraws" />
+        </div>
+        <div>
+          <label class="field-label" for="postEmail">Email (optional)</label>
+          <input id="postEmail" type="email" placeholder="alex@example.com" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="postModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Publish Card</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Flag Post Modal -->
+  <dialog id="flagModal" class="modal">
+    <form id="flagForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Report Post</h3>
+        <button type="button" class="icon-close" data-close="flagModal" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Flagging <strong id="flagTargetName"></strong> will hide this card from your local feed.</p>
+      <label class="field-label" for="flagReason">Reason</label>
+      <select id="flagReason">
+        <option value="spam">Spam or bot account</option>
+        <option value="stolen">Uncredited / stolen artwork</option>
+        <option value="inappropriate">Inappropriate content</option>
+      </select>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="flagModal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Hide &amp; Flag</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
