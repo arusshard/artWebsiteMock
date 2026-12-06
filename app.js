@@ -1,6 +1,8 @@
-const STORAGE_KEY = "atelier_tandem_proto_v1";
+const STORAGE_KEY = "atelier_tandem_proto_v2";
 
 let state = {
+  currentUser: null, // null when logged out, or string username when logged in
+  ownerFilter: "all", // "all" | "only-mine" | "hide-mine"
   users: [],
   likedIds: [],
   flaggedIds: [],
@@ -23,6 +25,8 @@ async function loadSeedData() {
   const res = await fetch("./mock-users.json");
   const seedUsers = await res.json();
   state = {
+    currentUser: null,
+    ownerFilter: "all",
     users: seedUsers,
     likedIds: [],
     flaggedIds: [],
@@ -35,15 +39,50 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-// Render Tag Filter Bar & Cards
+function isOwnPost(post) {
+  if (!state.currentUser) return false;
+  return post.username.toLowerCase() === state.currentUser.toLowerCase();
+}
+
+// Render Header, Filters & Feed
 function render() {
+  renderAuthUI();
   renderTagBar();
   renderFeed();
+}
+
+function renderAuthUI() {
+  const isLoggedIn = Boolean(state.currentUser);
+
+  document.getElementById("authStatusPill").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("authStatusPill").textContent = isLoggedIn ? `Signed in as ${state.currentUser}` : "";
+
+  document.getElementById("openPostModalBtn").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("logoutBtn").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("openLoginModalBtn").classList.toggle("hidden", isLoggedIn);
+  document.getElementById("guestBanner").classList.toggle("hidden", isLoggedIn);
+
+  const filterGroup = document.getElementById("myPostsFilterGroup");
+  filterGroup.classList.toggle("hidden", !isLoggedIn);
+
+  if (isLoggedIn) {
+    filterGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.ownerFilter === state.ownerFilter);
+    });
+  }
 }
 
 function getVisibleUsers() {
   return state.users.filter((u) => {
     if (state.flaggedIds.includes(u.id)) return false;
+
+    // Apply ownership filter when logged in
+    if (state.currentUser) {
+      const mine = isOwnPost(u);
+      if (state.ownerFilter === "only-mine" && !mine) return false;
+      if (state.ownerFilter === "hide-mine" && mine) return false;
+    }
+
     if (state.activeTags.length === 0) return true;
     return state.activeTags.every((tag) => u.tags.includes(tag));
   });
@@ -70,11 +109,12 @@ function renderFeed() {
   const grid = document.getElementById("feedGrid");
   const meta = document.getElementById("resultsMeta");
   const users = getVisibleUsers();
+  const isLoggedIn = Boolean(state.currentUser);
 
-  meta.textContent = `Showing ${users.length} artist${users.length === 1 ? "" : "s"}`;
+  meta.textContent = `Showing ${users.length} card${users.length === 1 ? "" : "s"}`;
 
   if (users.length === 0) {
-    grid.innerHTML = `<p>No artists match all selected tags. Try clearing a filter!</p>`;
+    grid.innerHTML = `<p>No cards match your current view/filters.</p>`;
     return;
   }
 
@@ -82,49 +122,62 @@ function renderFeed() {
     .map((user) => {
       const isLiked = state.likedIds.includes(user.id);
       const likeCount = user.likes + (isLiked ? 1 : 0);
+      const mine = isOwnPost(user);
 
-      // Dynamic Discord button: shows handle on hover, copies + opens on click
-      const discordBtn = user.contacts?.discord
-        ? `<button
-             class="btn btn-discord btn-sm discord-action"
-             data-handle="${escapeHtml(user.contacts.discord)}"
-             data-username="${escapeHtml(user.username)}"
-             data-tags="${escapeHtml(user.tags.join(" "))}"
-             title="Discord: @${escapeHtml(user.contacts.discord)}">
-             Discord
-           </button>`
-        : "";
+      // Contact controls depend on login state
+      let contactButtonsHtml = "";
+      if (!isLoggedIn) {
+        contactButtonsHtml = `<button class="btn btn-locked btn-sm prompt-login-btn">Log in to connect</button>`;
+      } else {
+        const discordBtn = user.contacts?.discord
+          ? `<button
+               class="btn btn-discord btn-sm discord-action"
+               data-handle="${escapeHtml(user.contacts.discord)}"
+               data-username="${escapeHtml(user.username)}"
+               data-tags="${escapeHtml(user.tags.join(" "))}"
+               title="Discord: @${escapeHtml(user.contacts.discord)}">
+               Discord
+             </button>`
+          : "";
 
-      // Dynamic Email button: opens copy pop-up
-      const emailBtn = user.contacts?.email
-        ? `<button
-             class="btn btn-secondary btn-sm email-action"
-             data-email="${escapeHtml(user.contacts.email)}"
-             data-username="${escapeHtml(user.username)}"
-             data-tags="${escapeHtml(user.tags.join(" "))}"
-             title="Click to view & copy email">
-             Email
-           </button>`
-        : "";
+        const emailBtn = user.contacts?.email
+          ? `<button
+               class="btn btn-secondary btn-sm email-action"
+               data-email="${escapeHtml(user.contacts.email)}"
+               data-username="${escapeHtml(user.username)}"
+               data-tags="${escapeHtml(user.tags.join(" "))}"
+               title="Click to view & copy email">
+               Email
+             </button>`
+          : "";
+
+        contactButtonsHtml = discordBtn + emailBtn;
+      }
 
       const tagsHtml = user.tags
         .map((t) => `<span class="card-tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
         .join("");
 
+      const topRightAction = mine
+        ? `<button class="flag-btn hide-mine-quick-btn" title="Hide all my posts">Hide mine</button>`
+        : `<button class="flag-btn" data-flag-id="${user.id}" data-flag-name="${escapeHtml(user.username)}" title="Flag post">Flag</button>`;
+
       return `
-        <article class="card">
+        <article class="card ${mine ? "own-card" : ""}">
           <div class="card-art">${user.artwork_svg}</div>
           <div class="card-body">
             <div class="card-top">
-              <span class="username">${escapeHtml(user.username)}</span>
-              <button class="flag-btn" data-flag-id="${user.id}" data-flag-name="${escapeHtml(user.username)}" title="Flag post">Flag</button>
+              <div class="username-wrap">
+                <span class="username">${escapeHtml(user.username)}</span>
+                ${mine ? `<span class="you-badge">You</span>` : ""}
+              </div>
+              ${topRightAction}
             </div>
             <p class="bio">${escapeHtml(user.bio)}</p>
             <div class="card-tags">${tagsHtml}</div>
             <div class="card-actions">
               <div class="contact-group">
-                ${discordBtn}
-                ${emailBtn}
+                ${contactButtonsHtml}
               </div>
               <button class="like-btn ${isLiked ? "liked" : ""}" data-like-id="${user.id}">
                 ♥ ${likeCount}
@@ -139,8 +192,32 @@ function renderFeed() {
 
 // Event Delegation & Handlers
 function bindEvents() {
-  // Tag filter clicks (from bar or card tags)
   document.addEventListener("click", (e) => {
+    // Open Login Modal triggers
+    if (e.target.closest("#openLoginModalBtn, #bannerLoginBtn, .prompt-login-btn")) {
+      document.getElementById("loginModal").showModal();
+      return;
+    }
+
+    // Ownership segmented control ("All Posts" | "Only My Posts" | "Hide My Posts")
+    const ownerBtn = e.target.closest("[data-owner-filter]");
+    if (ownerBtn) {
+      state.ownerFilter = ownerBtn.dataset.ownerFilter;
+      saveState();
+      render();
+      return;
+    }
+
+    // Quick "Hide mine" button on user's own card
+    if (e.target.closest(".hide-mine-quick-btn")) {
+      state.ownerFilter = "hide-mine";
+      saveState();
+      render();
+      showToast("Your posts are now hidden from the feed.");
+      return;
+    }
+
+    // Tag filter clicks
     const tagTarget = e.target.closest("[data-tag]");
     if (tagTarget) {
       const tag = tagTarget.dataset.tag;
@@ -153,9 +230,14 @@ function bindEvents() {
       return;
     }
 
-    // Like toggle
+    // Like toggle (requires login)
     const likeBtn = e.target.closest("[data-like-id]");
     if (likeBtn) {
+      if (!state.currentUser) {
+        showToast("Log in first to like cards!");
+        document.getElementById("loginModal").showModal();
+        return;
+      }
       const id = likeBtn.dataset.likeId;
       if (state.likedIds.includes(id)) {
         state.likedIds = state.likedIds.filter((x) => x !== id);
@@ -167,20 +249,19 @@ function bindEvents() {
       return;
     }
 
-    // Discord button: copy handle + intro & launch Discord
+    // Discord button
     const discordBtn = e.target.closest(".discord-action");
     if (discordBtn) {
-      const { handle, username, tags } = discordBtn.dataset;
+      const { handle } = discordBtn.dataset;
       copyText(handle);
       showToast(`Copied Discord handle "@${handle}"! Opening Discord...`);
-      // Attempt to open Discord app/web cleanly without storing static links in DOM
       setTimeout(() => {
         window.open("https://discord.com/app", "_blank", "noopener");
       }, 600);
       return;
     }
 
-    // Email button: open modal
+    // Email button
     const emailBtn = e.target.closest(".email-action");
     if (emailBtn) {
       const { email, username, tags } = emailBtn.dataset;
@@ -193,9 +274,14 @@ function bindEvents() {
       return;
     }
 
-    // Flag button
+    // Flag button (requires login)
     const flagBtn = e.target.closest("[data-flag-id]");
     if (flagBtn) {
+      if (!state.currentUser) {
+        showToast("Log in first to flag posts.");
+        document.getElementById("loginModal").showModal();
+        return;
+      }
       const form = document.getElementById("flagForm");
       form.dataset.targetId = flagBtn.dataset.flagId;
       document.getElementById("flagTargetName").textContent = flagBtn.dataset.flagName;
@@ -210,7 +296,7 @@ function bindEvents() {
     }
   });
 
-  // Hover swap on Discord buttons (shows handle only on hover)
+  // Hover swap on Discord buttons
   document.addEventListener("mouseover", (e) => {
     const discordBtn = e.target.closest(".discord-action");
     if (discordBtn) {
@@ -225,6 +311,41 @@ function bindEvents() {
     }
   });
 
+  // Login modal dropdown toggle
+  document.getElementById("loginPresetSelect").addEventListener("change", (e) => {
+    const isCustom = e.target.value === "custom";
+    document.getElementById("customLoginNameWrap").classList.toggle("hidden", !isCustom);
+    document.getElementById("loginCustomName").required = isCustom;
+  });
+
+  // Submit Login
+  document.getElementById("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const preset = document.getElementById("loginPresetSelect").value;
+    const chosenName =
+      preset === "custom"
+        ? document.getElementById("loginCustomName").value.trim()
+        : preset;
+
+    if (!chosenName) return;
+
+    state.currentUser = chosenName;
+    state.ownerFilter = "all";
+    saveState();
+    document.getElementById("loginModal").close();
+    render();
+    showToast(`Logged in as ${chosenName}`);
+  });
+
+  // Logout
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    state.currentUser = null;
+    state.ownerFilter = "all";
+    saveState();
+    render();
+    showToast("Logged out — viewing as guest.");
+  });
+
   // Clear filters
   document.getElementById("clearFiltersBtn").addEventListener("click", () => {
     state.activeTags = [];
@@ -233,26 +354,27 @@ function bindEvents() {
 
   // Copy buttons inside Email modal
   document.getElementById("copyEmailBtn").addEventListener("click", () => {
-    const email = document.getElementById("modalEmailValue").textContent;
-    copyText(email);
+    copyText(document.getElementById("modalEmailValue").textContent);
     showToast("Email address copied!");
   });
 
   document.getElementById("copyIntroEmailBtn").addEventListener("click", () => {
-    const intro = document.getElementById("introSnippetEmail").value;
-    copyText(intro);
+    copyText(document.getElementById("introSnippetEmail").value);
     showToast("Intro message copied!");
   });
 
-  // Open New Post Modal
+  // Open New Post Modal (only works if logged in)
   document.getElementById("openPostModalBtn").addEventListener("click", () => {
+    if (!state.currentUser) return;
+    document.getElementById("postingAsLabel").textContent = state.currentUser;
     document.getElementById("postModal").showModal();
   });
 
   // Submit New Post
   document.getElementById("newPostForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const username = document.getElementById("postUsername").value.trim();
+    if (!state.currentUser) return;
+
     const bio = document.getElementById("postBio").value.trim();
     const rawTags = document.getElementById("postTags").value.split(",");
     const discord = document.getElementById("postDiscord").value.trim().replace(/^@/, "");
@@ -265,7 +387,7 @@ function bindEvents() {
 
     const newUser = {
       id: `usr_${Date.now()}`,
-      username,
+      username: state.currentUser,
       bio,
       tags: tags.length ? tags : ["#art-buddy"],
       contacts: {
@@ -273,15 +395,19 @@ function bindEvents() {
         email: email || null
       },
       likes: 1,
-      artwork_svg: generatePlaceholderSvg(username)
+      artwork_svg: generatePlaceholderSvg(state.currentUser + Date.now())
     };
 
     state.users.unshift(newUser);
+    // Ensure the user can immediately see their new post if they had "hide-mine" active
+    if (state.ownerFilter === "hide-mine") {
+      state.ownerFilter = "all";
+    }
     saveState();
     e.target.reset();
     document.getElementById("postModal").close();
     render();
-    showToast("Your card is live in this browser!");
+    showToast("Your card is live!");
   });
 
   // Submit Flag
@@ -302,7 +428,7 @@ function bindEvents() {
     localStorage.removeItem(STORAGE_KEY);
     await loadSeedData();
     render();
-    showToast("Prototype reset to original mock users.");
+    showToast("Prototype reset to guest view & original mock users.");
   });
 }
 
