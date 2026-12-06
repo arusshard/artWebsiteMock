@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AtelierTandem — Art Lovers & Meetup Groups (Prototype)</title>
+  <title>AtelierTandem — Art Lovers, Essays & Meetup Groups (Prototype)</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div>
-        <h1>AtelierTandem <span class="badge">Prototype v2</span></h1>
-        <p class="subtitle">Connect with art lovers who share your favorite artists, languages, and city.</p>
+        <h1>AtelierTandem <span class="badge">Prototype v3</span></h1>
+        <p class="subtitle">Connect with art lovers through shared favorite artists, personal essays, and museum groups.</p>
       </div>
 
       <div class="topbar-actions">
@@ -27,6 +27,7 @@
     <div class="container">
       <nav class="nav-tabs" aria-label="Main sections">
         <button type="button" class="nav-tab active" data-view="people">Find People</button>
+        <button type="button" class="nav-tab" data-view="blogs">Art Essays</button>
         <button type="button" class="nav-tab" data-view="groups">Art Groups &amp; Meetups</button>
       </nav>
     </div>
@@ -35,7 +36,7 @@
   <main class="container">
     <!-- Guest Notice Banner -->
     <div id="guestBanner" class="guest-banner">
-      <span><strong>Browsing as Guest:</strong> Explore profiles and groups freely. Log in to view contact details, join groups, or organize meetups.</span>
+      <span><strong>Browsing as Guest:</strong> Read essays, explore profiles, and view groups freely. Log in to write an essay, join groups, or connect with members.</span>
       <button id="bannerLoginBtn" class="btn btn-primary btn-sm">Log In</button>
     </div>
 
@@ -72,7 +73,27 @@
       <div id="peopleGrid" class="feed-grid" aria-live="polite"></div>
     </section>
 
-    <!-- ==================== VIEW 2: ART GROUPS ==================== -->
+    <!-- ==================== VIEW 2: ART ESSAYS (BLOGS) ==================== -->
+    <section id="blogsView" class="hidden">
+      <div class="groups-toolbar">
+        <div>
+          <h2 class="section-title">Member Essays &amp; Favorite Artworks</h2>
+          <p class="section-sub">Short reflections on paintings and exhibitions. Images load only from verified open-access museum APIs.</p>
+        </div>
+        <div class="groups-toolbar-actions">
+          <button id="openWriteBlogBtn" class="btn btn-primary hidden">+ Write an Essay</button>
+        </div>
+      </div>
+
+      <div class="search-panel" style="margin-top: 0; margin-bottom: 18px;">
+        <label class="field-label-sm" for="blogSearchInput">Search essays by title, artist, museum, or author</label>
+        <input id="blogSearchInput" type="search" placeholder="e.g., Hokusai, Franz Marc, Lenbachhaus, Surrealism..." />
+      </div>
+
+      <div id="blogsGrid" class="blog-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: ART GROUPS ==================== -->
     <section id="groupsView" class="hidden">
       <div class="groups-toolbar">
         <div>
@@ -110,6 +131,11 @@
         <option value="Claire">Claire (Lyon · France)</option>
         <option value="Lukas">Lukas (Berlin · Germany)</option>
         <option value="Sofia">Sofia (Madrid · Spain)</option>
+        <option value="Mateo">Mateo (Buenos Aires · Argentina)</option>
+        <option value="Hannah">Hannah (London · United Kingdom)</option>
+        <option value="Yuki">Yuki (Kyoto · Japan)</option>
+        <option value="Marco">Marco (Milan · Italy)</option>
+        <option value="Amelie">Amelie (Paris · France)</option>
         <option value="custom">— Create a new profile name —</option>
       </select>
 
@@ -123,6 +149,77 @@
         <button type="submit" class="btn btn-primary">Continue</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Write New Essay / Blog Modal -->
+  <dialog id="writeBlogModal" class="modal modal-wide">
+    <form id="writeBlogForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Write an Essay About a Favourite Artwork</h3>
+        <button type="button" class="icon-close" data-close="writeBlogModal" aria-label="Close">&times;</button>
+      </div>
+
+      <label class="field-label" for="blogTitleInput">Essay Title *</label>
+      <input id="blogTitleInput" type="text" required placeholder="e.g., Why Monet's Water Lilies Feel Different in Person" maxlength="100" />
+
+      <div class="artwork-linker-box">
+        <div class="linker-header">
+          <strong>Linked Artwork Metadata</strong>
+          <span class="note-muted">No arbitrary image uploads—verified open-access museum lookup or text placard.</span>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label class="field-label-sm" for="artTitleInput">Artwork Title *</label>
+            <input id="artTitleInput" type="text" required placeholder="e.g., Water Lilies" />
+          </div>
+          <div>
+            <label class="field-label-sm" for="artArtistInput">Artist Name *</label>
+            <input id="artArtistInput" type="text" required placeholder="e.g., Claude Monet" />
+          </div>
+        </div>
+
+        <label class="field-label-sm" for="artMuseumInput" style="margin-top: 8px;">Museum / Gallery (if known)</label>
+        <input id="artMuseumInput" type="text" placeholder="e.g., Art Institute of Chicago or Musée de l'Orangerie" />
+
+        <div class="api-lookup-bar">
+          <button type="button" id="searchOpenApiBtn" class="btn btn-secondary btn-sm">
+            🔍 Check Open-Access Museum API for Image
+          </button>
+          <button type="button" id="clearSelectedArtImgBtn" class="link-btn hidden">Remove image</button>
+        </div>
+
+        <div id="apiSearchResults" class="api-results hidden"></div>
+        <div id="selectedArtPreview" class="selected-art-preview hidden"></div>
+      </div>
+
+      <label class="field-label" for="blogBodyInput">Your Reflection / Essay *</label>
+      <textarea id="blogBodyInput" required rows="5" placeholder="What draws you to this piece? Share your thoughts with fellow art lovers..."></textarea>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="writeBlogModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Publish Essay</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Read Full Essay Modal -->
+  <dialog id="readBlogModal" class="modal modal-wide">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="readBlogTitle"></h3>
+          <div id="readBlogMeta" class="group-meta-line"></div>
+        </div>
+        <button type="button" class="icon-close" data-close="readBlogModal" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="readBlogArtworkContainer"></div>
+      <div id="readBlogBody" class="essay-full-body"></div>
+
+      <hr class="divider" />
+      <div id="readBlogAuthorBar" class="author-connect-bar"></div>
+    </div>
   </dialog>
 
   <!-- Edit / Create Profile Modal -->
@@ -227,7 +324,6 @@
       </div>
       <div id="groupPostsList" class="group-posts-list"></div>
 
-      <!-- Post to Group Form (shown only if logged in & member of group) -->
       <form id="newGroupPostForm" class="group-post-form hidden">
         <h4>Post a Meetup or Discussion</h4>
         <div class="two-col">
@@ -275,6 +371,4 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
-</body>
-</html>
+  <script
