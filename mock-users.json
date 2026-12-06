@@ -1,62 +1,122 @@
-[
-  {
-    "id": "usr_01",
-    "username": "MinaSketches",
-    "bio": "Practicing loose urban sketching & gouache on my lunch breaks. Looking for someone to swap weekly critique and progress pics!",
-    "tags": ["#gouache", "#urban-sketching", "#critique-swap"],
-    "contacts": {
-      "discord": "minasketches",
-      "email": "mina.art@example.com"
+{
+  "profiles": [
+    {
+      "id": "usr_01",
+      "username": "Mina",
+      "town": "Munich",
+      "country": "Germany",
+      "languages": ["German", "English"],
+      "bio": "Huge fan of German Expressionism and weekend museum visits. Always down to grab coffee after strolling through the Pinakothek.",
+      "favorite_artists": ["#franz-marc", "#kandinsky", "#egon-schiele", "#expressionism"],
+      "contacts": {
+        "discord": "mina_artwalk",
+        "email": "mina.muc@example.com"
+      }
     },
-    "likes": 14,
-    "artwork_svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><defs><linearGradient id='g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#ff9a9e'/><stop offset='100%' stop-color='#fecfef'/></linearGradient></defs><rect width='600' height='360' fill='url(#g1)'/><circle cx='460' cy='95' r='42' fill='#fff5d6' opacity='0.9'/><polygon points='0,360 140,190 290,360' fill='#6a5acd' opacity='0.75'/><polygon points='180,360 360,150 540,360' fill='#483d8b' opacity='0.85'/><rect x='0' y='310' width='600' height='50' fill='#2c254a'/></svg>"
-  },
-  {
-    "id": "usr_02",
-    "username": "Kaelen_3D",
-    "bio": "Learning Blender hard-surface modeling and stylized shaders. Would love an accountability buddy to share daily 30-minute renders with.",
-    "tags": ["#blender3d", "#accountability-buddy", "#beginners-welcome"],
-    "contacts": {
-      "discord": "kaelen3d",
-      "email": null
+    {
+      "id": "usr_02",
+      "username": "Kenji",
+      "town": "Tokyo",
+      "country": "Japan",
+      "languages": ["Japanese", "English"],
+      "bio": "Love traditional woodblock prints and modern architectural exhibitions. Happy to chat about art while practicing English or Japanese!",
+      "favorite_artists": ["#hokusai", "#hiroshige", "#tadao-ando", "#ukiyo-e"],
+      "contacts": {
+        "discord": "kenji_tokyo",
+        "email": "kenji.prints@example.com"
+      }
     },
-    "likes": 9,
-    "artwork_svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><rect width='600' height='360' fill='#111827'/><g stroke='#38bdf8' stroke-width='2' fill='none'><polygon points='300,70 430,145 430,275 300,340 170,275 170,145'/><polyline points='170,145 300,215 430,145'/><line x1='300' y1='215' x2='300' y2='340'/></g><circle cx='300' cy='215' r='10' fill='#818cf8'/></svg>"
-  },
-  {
-    "id": "usr_03",
-    "username": "SoraInk",
-    "bio": "Ink & brush pen anatomy studies. Open to trading figure-drawing warmups or doing timed gesture sessions together over Discord.",
-    "tags": ["#figure-drawing", "#ink", "#weekly-prompts"],
-    "contacts": {
-      "discord": "sora_inkworks",
-      "email": "sora.draws@example.com"
+    {
+      "id": "usr_03",
+      "username": "Claire",
+      "town": "Lyon",
+      "country": "France",
+      "languages": ["French", "English", "Spanish"],
+      "bio": "Art history grad obsessed with Impressionist brushwork and 19th-century salons. Looking for fellow gallery buddies in Lyon or online.",
+      "favorite_artists": ["#monet", "#berthe-morisot", "#degas", "#impressionism"],
+      "contacts": {
+        "discord": "claire_lyon",
+        "email": null
+      }
     },
-    "likes": 22,
-    "artwork_svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><rect width='600' height='360' fill='#f8f5f0'/><path d='M120,280 Q220,60 310,240 T490,110' stroke='#1f2937' stroke-width='14' fill='none' stroke-linecap='round'/><path d='M140,300 Q260,150 370,260' stroke='#dc2626' stroke-width='6' fill='none' stroke-linecap='round'/><circle cx='455' cy='265' r='26' fill='#dc2626' opacity='0.85'/></svg>"
-  },
-  {
-    "id": "usr_04",
-    "username": "TobiPixels",
-    "bio": "Making 16x16 and 32x32 tilesets for indie RPGs. Happy to give palette/dithering feedback if you're also into pixel art!",
-    "tags": ["#pixel-art", "#critique-swap", "#beginners-welcome"],
-    "contacts": {
-      "discord": null,
-      "email": "tobi.pixels@example.com"
+    {
+      "id": "usr_04",
+      "username": "Lukas",
+      "town": "Berlin",
+      "country": "Germany",
+      "languages": ["German", "English"],
+      "bio": "Into Bauhaus design, brutalist architecture, and contemporary photography. Looking to join or start casual Sunday gallery walks.",
+      "favorite_artists": ["#paul-klee", "#bauhaus", "#andreas-gursky", "#photography"],
+      "contacts": {
+        "discord": null,
+        "email": "lukas.berlin@example.com"
+      }
     },
-    "likes": 17,
-    "artwork_svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><rect width='600' height='360' fill='#1e293b'/><rect x='180' y='80' width='60' height='60' fill='#34d399'/><rect x='240' y='80' width='60' height='60' fill='#10b981'/><rect x='300' y='80' width='60' height='60' fill='#34d399'/><rect x='360' y='80' width='60' height='60' fill='#059669'/><rect x='240' y='140' width='60' height='60' fill='#fbbf24'/><rect x='300' y='140' width='60' height='60' fill='#f59e0b'/><rect x='240' y='200' width='60' height='60' fill='#92400e'/><rect x='300' y='200' width='60' height='60' fill='#78350f'/></svg>"
-  },
-  {
-    "id": "usr_05",
-    "username": "ElenaWatercolor",
-    "bio": "Botanical watercolor & color-mixing experiments. Looking for a low-pressure painting partner for Sunday afternoon paint-alongs.",
-    "tags": ["#watercolor", "#accountability-buddy", "#weekly-prompts"],
-    "contacts": {
-      "discord": "elena_wc",
-      "email": "elena.studio@example.com"
+    {
+      "id": "usr_05",
+      "username": "Sofia",
+      "town": "Madrid",
+      "country": "Spain",
+      "languages": ["Spanish", "English"],
+      "bio": "Fascinated by Spanish Golden Age lighting and surrealism. Would love to connect with people who enjoy discussing paintings in depth.",
+      "favorite_artists": ["#velazquez", "#goya", "#remedios-varo", "#surrealism"],
+      "contacts": {
+        "discord": "sofia_prado",
+        "email": "sofia.madrid@example.com"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp_01",
+      "name": "Munich Pinakothek Weekend Walkers",
+      "town": "Munich",
+      "country": "Germany",
+      "language": "English / German",
+      "description": "Casual bi-weekly meetups at Alte & Neue Pinakothek or Lenbachhaus, followed by coffee and chatting about our favorite pieces.",
+      "creator": "Mina",
+      "members": ["Mina", "Lukas"],
+      "posts": [
+        {
+          "id": "post_101",
+          "author": "Mina",
+          "title": "Sunday afternoon at Lenbachhaus (Blue Rider collection)",
+          "event_date": "Sunday, Dec 14 · 14:00",
+          "body": "Planning to check out the Franz Marc and Kandinsky rooms this Sunday! Let's meet by the main ticket desk at 14:00.",
+          "created_at": "2 days ago"
+        }
+      ]
     },
-    "likes": 31,
-    "artwork_svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 360'><rect width='600' height='360' fill='#ecfdf5'/><circle cx='240' cy='180' r='95' fill='#6ee7b7' opacity='0.55'/><circle cx='330' cy='160' r='85' fill='#93c5fd' opacity='0.55'/><circle cx='290' cy='225' r='75' fill='#fcd34d' opacity='0.55'/></svg>"
-  }
-]
+    {
+      "id": "grp_02",
+      "name": "Ukiyo-e & Printmaking Enthusiasts",
+      "town": "Online",
+      "country": "Global",
+      "language": "English / Japanese",
+      "description": "A cross-cultural group for fans of Hokusai, Hiroshige, and Japanese printmaking. Monthly online show-and-tell of favorite prints & books.",
+      "creator": "Kenji",
+      "members": ["Kenji", "Claire"],
+      "posts": [
+        {
+          "id": "post_102",
+          "author": "Kenji",
+          "title": "Online Chat: Favorite lesser-known Hiroshige series",
+          "event_date": "Saturday, Dec 20 · 19:00 JST / 11:00 CET",
+          "body": "Hop on Discord voice/text for an hour—bring 2 or 3 favorite woodblock prints to share and talk about!",
+          "created_at": "1 day ago"
+        }
+      ]
+    },
+    {
+      "id": "grp_03",
+      "name": "Impressionism & 19th-Century Art Club",
+      "town": "Lyon",
+      "country": "France",
+      "language": "French / English",
+      "description": "Exploring Musée des Beaux-Arts de Lyon and trading notes on Monet, Morisot, and post-impressionist color theory.",
+      "creator": "Claire",
+      "members": ["Claire", "Sofia"],
+      "posts": []
+    }
+  ]
+}
