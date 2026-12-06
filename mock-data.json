@@ -251,9 +251,9 @@
       "artwork": {
         "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
         "artist": "Katsushika Hokusai",
-        "museum": "Art Institute of Chicago",
-        "image_url": "https://www.artic.edu/iiif/2/d5324041-c93b-9902-7956-68c9808a015a/full/843,/0/default.jpg",
-        "attribution": "Public Domain · Art Institute of Chicago Open Access API"
+        "museum": "The Metropolitan Museum of Art",
+        "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
+        "attribution": "Public Domain · The Metropolitan Museum of Art Open Access API"
       },
       "body": "Everyone recognizes the giant claw-like crest of foam, yet what always pulls me back to this woodblock print is the quiet geometry underneath it. Mount Fuji sits tiny and completely unmoved in the background, framed right inside the curve of the wave.\n\nIf you trace the curve of the water, it mirrors the exact slope of the mountain—almost as if the ocean and Fuji are breathing in the same rhythm. When you see an original impression in person, the Prussian blue pigment (bero-ai) has a depth that no screen ever quite captures.",
       "created_at": "3 days ago"
