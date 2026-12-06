@@ -3,78 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AtelierTandem — Art Partner Directory (Prototype)</title>
+  <title>AtelierTandem — Art Lovers & Meetup Groups (Prototype)</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div>
-        <h1>AtelierTandem <span class="badge">Local Prototype</span></h1>
-        <p class="subtitle">Find an art buddy for critiques, accountability, or co-working sessions.</p>
+        <h1>AtelierTandem <span class="badge">Prototype v2</span></h1>
+        <p class="subtitle">Connect with art lovers who share your favorite artists, languages, and city.</p>
       </div>
 
-      <!-- Auth-aware Header Controls -->
       <div class="topbar-actions">
         <span id="authStatusPill" class="auth-pill hidden"></span>
-        <button id="openPostModalBtn" class="btn btn-primary hidden">+ Post Your Card</button>
+        <button id="editProfileBtn" class="btn btn-secondary hidden">Edit My Profile</button>
         <button id="openLoginModalBtn" class="btn btn-primary">Log In</button>
-        <button id="logoutBtn" class="btn btn-secondary hidden">Log Out</button>
-        <button id="resetDemoBtn" class="btn btn-ghost" title="Reset local changes back to mock-users.json">Reset Demo</button>
+        <button id="logoutBtn" class="btn btn-ghost hidden">Log Out</button>
+        <button id="resetDemoBtn" class="btn btn-ghost" title="Reset prototype back to mock-data.json">Reset</button>
       </div>
+    </div>
+
+    <!-- Main View Tabs -->
+    <div class="container">
+      <nav class="nav-tabs" aria-label="Main sections">
+        <button type="button" class="nav-tab active" data-view="people">Find People</button>
+        <button type="button" class="nav-tab" data-view="groups">Art Groups &amp; Meetups</button>
+      </nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- Logged-out Banner -->
+    <!-- Guest Notice Banner -->
     <div id="guestBanner" class="guest-banner">
-      <span><strong>Browsing as Guest:</strong> You can explore cards and filter tags, but contact details and posting are locked until you log in.</span>
-      <button id="bannerLoginBtn" class="btn btn-primary btn-sm">Log In to Connect</button>
+      <span><strong>Browsing as Guest:</strong> Explore profiles and groups freely. Log in to view contact details, join groups, or organize meetups.</span>
+      <button id="bannerLoginBtn" class="btn btn-primary btn-sm">Log In</button>
     </div>
 
-    <!-- Tag & Ownership Filter Bar -->
-    <section class="filter-section" aria-label="Filter artists">
-      <div class="filter-header">
-        <span class="filter-label">Filter by medium or goal:</span>
-        <div class="filter-controls-right">
-          <!-- Shown only when logged in -->
-          <div id="myPostsFilterGroup" class="segmented-control hidden" role="group" aria-label="Filter my posts">
-            <button type="button" class="seg-btn active" data-owner-filter="all">All Posts</button>
-            <button type="button" class="seg-btn" data-owner-filter="only-mine">Only My Posts</button>
-            <button type="button" class="seg-btn" data-owner-filter="hide-mine">Hide My Posts</button>
+    <!-- ==================== VIEW 1: FIND PEOPLE ==================== -->
+    <section id="peopleView">
+      <div class="search-panel">
+        <div class="search-grid">
+          <div>
+            <label class="field-label-sm" for="searchInput">Search name, bio, or artist</label>
+            <input id="searchInput" type="search" placeholder="e.g., Monet, Pinakothek, Bauhaus..." />
           </div>
-          <button id="clearFiltersBtn" class="link-btn hidden">Clear tags</button>
+          <div>
+            <label class="field-label-sm" for="countryFilter">Country</label>
+            <select id="countryFilter">
+              <option value="">All Countries</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label-sm" for="languageFilter">Language</label>
+            <select id="languageFilter">
+              <option value="">All Languages</option>
+            </select>
+          </div>
         </div>
+
+        <div class="filter-header" style="margin-top: 14px;">
+          <span class="filter-label">Popular favorite artists &amp; movements:</span>
+          <button id="clearPeopleFiltersBtn" class="link-btn hidden">Clear all filters</button>
+        </div>
+        <div id="artistTagBar" class="tag-bar"></div>
       </div>
-      <div id="tagFilterBar" class="tag-bar"></div>
+
+      <div id="peopleResultsMeta" class="results-meta"></div>
+      <div id="peopleGrid" class="feed-grid" aria-live="polite"></div>
     </section>
 
-    <!-- Results Count -->
-    <div id="resultsMeta" class="results-meta"></div>
+    <!-- ==================== VIEW 2: ART GROUPS ==================== -->
+    <section id="groupsView" class="hidden">
+      <div class="groups-toolbar">
+        <div>
+          <h2 class="section-title">Art Groups &amp; Offsite Meetups</h2>
+          <p class="section-sub">Join a local museum-walking group or start your own circle.</p>
+        </div>
+        <div class="groups-toolbar-actions">
+          <label class="checkbox-inline hidden" id="onlyMyGroupsWrap">
+            <input type="checkbox" id="onlyMyGroupsCheck" />
+            <span>Only groups I joined</span>
+          </label>
+          <button id="openCreateGroupBtn" class="btn btn-primary hidden">+ Create Group</button>
+        </div>
+      </div>
 
-    <!-- Artist Feed Grid -->
-    <section id="feedGrid" class="feed-grid" aria-live="polite"></section>
+      <div id="groupsGrid" class="feed-grid" aria-live="polite"></div>
+    </section>
   </main>
 
-  <!-- Simulated Login Modal -->
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Login Modal -->
   <dialog id="loginModal" class="modal">
     <form id="loginForm" class="modal-card">
       <div class="modal-header">
         <h3>Log In (Prototype Simulation)</h3>
         <button type="button" class="icon-close" data-close="loginModal" aria-label="Close">&times;</button>
       </div>
-      <p class="modal-desc">Pick an existing mock user to see how "My Posts" works immediately, or enter your own name:</p>
+      <p class="modal-desc">Choose a mock member profile or sign in with a new display name:</p>
 
-      <label class="field-label" for="loginPresetSelect">Quick-login as existing mock artist</label>
+      <label class="field-label" for="loginPresetSelect">Select existing member</label>
       <select id="loginPresetSelect">
-        <option value="MinaSketches">MinaSketches (has 1 existing post)</option>
-        <option value="Kaelen_3D">Kaelen_3D (has 1 existing post)</option>
-        <option value="custom">— Enter a new display name below —</option>
+        <option value="Mina">Mina (Munich · Germany)</option>
+        <option value="Kenji">Kenji (Tokyo · Japan)</option>
+        <option value="Claire">Claire (Lyon · France)</option>
+        <option value="Lukas">Lukas (Berlin · Germany)</option>
+        <option value="Sofia">Sofia (Madrid · Spain)</option>
+        <option value="custom">— Create a new profile name —</option>
       </select>
 
       <div id="customLoginNameWrap" class="hidden">
         <label class="field-label" for="loginCustomName">Your Display Name</label>
-        <input id="loginCustomName" type="text" placeholder="e.g., AlexDraws" maxlength="30" />
+        <input id="loginCustomName" type="text" placeholder="e.g., Alex" maxlength="30" />
       </div>
 
       <div class="modal-footer">
@@ -84,6 +125,132 @@
     </form>
   </dialog>
 
+  <!-- Edit / Create Profile Modal -->
+  <dialog id="profileModal" class="modal">
+    <form id="profileForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Your Art Enthusiast Profile</h3>
+        <button type="button" class="icon-close" data-close="profileModal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="profTown">Town / City *</label>
+          <input id="profTown" type="text" required placeholder="e.g., Munich" />
+        </div>
+        <div>
+          <label class="field-label" for="profCountry">Country *</label>
+          <input id="profCountry" type="text" required placeholder="e.g., Germany" />
+        </div>
+      </div>
+
+      <label class="field-label" for="profLanguages">Spoken Languages (comma-separated) *</label>
+      <input id="profLanguages" type="text" required placeholder="e.g., German, English, Japanese" />
+
+      <label class="field-label" for="profBio">About You &amp; Your Art Interests *</label>
+      <textarea id="profBio" required rows="3" maxlength="240" placeholder="What art styles do you enjoy? Are you up for museum visits or online chats?"></textarea>
+
+      <label class="field-label" for="profArtists">Favorite Artists / Movements (comma-separated) *</label>
+      <input id="profArtists" type="text" required placeholder="e.g., #van-gogh, #bauhaus, #ukiyo-e" />
+
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="profDiscord">Discord Username (optional)</label>
+          <input id="profDiscord" type="text" placeholder="alex_art" />
+        </div>
+        <div>
+          <label class="field-label" for="profEmail">Email (optional)</label>
+          <input id="profEmail" type="email" placeholder="alex@example.com" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="profileModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Create Group Modal -->
+  <dialog id="createGroupModal" class="modal">
+    <form id="createGroupForm" class="modal-card">
+      <div class="modal-header">
+        <h3>Create an Art Group</h3>
+        <button type="button" class="icon-close" data-close="createGroupModal" aria-label="Close">&times;</button>
+      </div>
+
+      <label class="field-label" for="grpName">Group Name *</label>
+      <input id="grpName" type="text" required placeholder="e.g., Munich Modern Art & Coffee" maxlength="60" />
+
+      <div class="two-col">
+        <div>
+          <label class="field-label" for="grpTown">Town (or "Online") *</label>
+          <input id="grpTown" type="text" required placeholder="Munich" />
+        </div>
+        <div>
+          <label class="field-label" for="grpCountry">Country (or "Global") *</label>
+          <input id="grpCountry" type="text" required placeholder="Germany" />
+        </div>
+      </div>
+
+      <label class="field-label" for="grpLanguage">Primary Language(s) *</label>
+      <input id="grpLanguage" type="text" required placeholder="e.g., English / German" />
+
+      <label class="field-label" for="grpDesc">Description *</label>
+      <textarea id="grpDesc" required rows="3" maxlength="240" placeholder="What kind of exhibitions or meetups will this group organize?"></textarea>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="createGroupModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Group</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Group Detail & Meetup Posts Modal -->
+  <dialog id="groupDetailModal" class="modal modal-wide">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailGroupName"></h3>
+          <div id="detailGroupMeta" class="group-meta-line"></div>
+        </div>
+        <button type="button" class="icon-close" data-close="groupDetailModal" aria-label="Close">&times;</button>
+      </div>
+
+      <p id="detailGroupDesc" class="modal-desc"></p>
+      <div id="detailGroupMembers" class="member-chips"></div>
+
+      <hr class="divider" />
+
+      <div class="board-header">
+        <h4>Meetup Proposals &amp; Group Board</h4>
+      </div>
+      <div id="groupPostsList" class="group-posts-list"></div>
+
+      <!-- Post to Group Form (shown only if logged in & member of group) -->
+      <form id="newGroupPostForm" class="group-post-form hidden">
+        <h4>Post a Meetup or Discussion</h4>
+        <div class="two-col">
+          <div>
+            <label class="field-label-sm" for="gpTitle">Topic / Meetup Title *</label>
+            <input id="gpTitle" type="text" required placeholder="e.g., Saturday Gallery Visit" />
+          </div>
+          <div>
+            <label class="field-label-sm" for="gpDate">Proposed Date &amp; Time (optional)</label>
+            <input id="gpDate" type="text" placeholder="e.g., Sat, Dec 20 · 15:00" />
+          </div>
+        </div>
+        <label class="field-label-sm" for="gpBody">Details / Meeting Spot *</label>
+        <textarea id="gpBody" required rows="2" placeholder="Where should everyone meet, or what exhibition are you visiting?"></textarea>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary btn-sm">Post to Group</button>
+        </div>
+      </form>
+
+      <p id="joinToPostNote" class="note-muted hidden"></p>
+    </div>
+  </dialog>
+
   <!-- Email Contact Modal -->
   <dialog id="emailModal" class="modal">
     <div class="modal-card">
@@ -91,72 +258,18 @@
         <h3>Connect via Email</h3>
         <button class="icon-close" data-close="emailModal" aria-label="Close">&times;</button>
       </div>
-      <p class="modal-desc">Email address is hidden from page scrapers until you click here:</p>
+      <p class="modal-desc">Email address is hidden from page scrapers until clicked:</p>
       <div class="copy-box">
         <code id="modalEmailValue"></code>
         <button id="copyEmailBtn" class="btn btn-primary btn-sm">Copy Email</button>
       </div>
-      <label class="field-label" for="introSnippetEmail">Suggested intro message (optional):</label>
+      <label class="field-label" for="introSnippetEmail">Suggested intro message:</label>
       <textarea id="introSnippetEmail" class="snippet-box" rows="3" readonly></textarea>
       <div class="modal-footer">
         <button id="copyIntroEmailBtn" class="btn btn-secondary btn-sm">Copy Intro</button>
         <a id="mailtoFallbackLink" href="#" class="btn btn-ghost btn-sm">Open Mail App</a>
       </div>
     </div>
-  </dialog>
-
-  <!-- Create Post Modal -->
-  <dialog id="postModal" class="modal">
-    <form id="newPostForm" class="modal-card">
-      <div class="modal-header">
-        <h3>Post Your Art Partner Card</h3>
-        <button type="button" class="icon-close" data-close="postModal" aria-label="Close">&times;</button>
-      </div>
-      <p class="modal-desc">Posting as <strong id="postingAsLabel"></strong> (saved in your browser's <code>localStorage</code>).</p>
-
-      <label class="field-label" for="postBio">What are you working on &amp; what kind of buddy do you want? *</label>
-      <textarea id="postBio" required rows="3" maxlength="220" placeholder="e.g., Learning digital painting & color theory. Looking for a weekly critique swap!"></textarea>
-
-      <label class="field-label" for="postTags">Tags (comma-separated) *</label>
-      <input id="postTags" type="text" required placeholder="e.g., #digital-art, #critique-swap, #beginners-welcome" />
-
-      <div class="two-col">
-        <div>
-          <label class="field-label" for="postDiscord">Discord Username (optional)</label>
-          <input id="postDiscord" type="text" placeholder="alexdraws" />
-        </div>
-        <div>
-          <label class="field-label" for="postEmail">Email (optional)</label>
-          <input id="postEmail" type="email" placeholder="alex@example.com" />
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close="postModal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Publish Card</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Flag Post Modal -->
-  <dialog id="flagModal" class="modal">
-    <form id="flagForm" class="modal-card">
-      <div class="modal-header">
-        <h3>Report Post</h3>
-        <button type="button" class="icon-close" data-close="flagModal" aria-label="Close">&times;</button>
-      </div>
-      <p class="modal-desc">Flagging <strong id="flagTargetName"></strong> will hide this card from your local feed.</p>
-      <label class="field-label" for="flagReason">Reason</label>
-      <select id="flagReason">
-        <option value="spam">Spam or bot account</option>
-        <option value="stolen">Uncredited / stolen artwork</option>
-        <option value="inappropriate">Inappropriate content</option>
-      </select>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-close="flagModal">Cancel</button>
-        <button type="submit" class="btn btn-danger">Hide &amp; Flag</button>
-      </div>
-    </form>
   </dialog>
 
   <!-- Toast Notification -->
