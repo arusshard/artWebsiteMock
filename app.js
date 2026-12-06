@@ -392,38 +392,49 @@ async function searchOpenAccessMuseum() {
 
   const resultsBox = document.getElementById("apiSearchResults");
   resultsBox.classList.remove("hidden");
-  resultsBox.innerHTML = `<span class="note-muted">Searching Art Institute of Chicago Open Access collection...</span>`;
+  resultsBox.innerHTML = `<span class="note-muted">Searching The Met Museum Open Access collection...</span>`;
 
   try {
-    const url = `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(query)}&fields=id,title,artist_title,image_id,is_public_domain&limit=5`;
-    const res = await fetch(url);
+    const searchUrl = `https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&isPublicDomain=true&q=${encodeURIComponent(query)}`;
+    const res = await fetch(searchUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
-    const matches = (data.data || []).filter((item) => item.is_public_domain && item.image_id);
-
-    if (matches.length === 0) {
+    const objectIds = (data.objectIDs || []).slice(0, 5);
+    if (objectIds.length === 0) {
       resultsBox.innerHTML = `<span class="note-muted">No public-domain image found in this open API—your essay will display a clean museum placard instead!</span>`;
       return;
     }
 
+    const details = await Promise.all(
+      objectIds.map((id) =>
+        fetch(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      )
+    );
+
+    const matches = details.filter((item) => item && item.isPublicDomain && item.primaryImageSmall);
+
+    if (matches.length === 0) {
+      resultsBox.innerHTML = `<span class="note-muted">No public-domain image found—your essay will display a clean museum placard instead!</span>`;
+      return;
+    }
+
     resultsBox.innerHTML = matches
-      .map((item) => {
-        const thumbUrl = `https://www.artic.edu/iiif/2/${item.image_id}/full/200,/0/default.jpg`;
-        const fullUrl = `https://www.artic.edu/iiif/2/${item.image_id}/full/843,/0/default.jpg`;
-        return `
-          <button type="button" class="api-result-item pick-api-art-btn"
-            data-title="${escapeHtml(item.title)}"
-            data-artist="${escapeHtml(item.artist_title || artist)}"
-            data-img="${escapeHtml(fullUrl)}">
-            <img class="api-result-thumb" src="${thumbUrl}" alt="" />
-            <div>
-              <strong>${escapeHtml(item.title)}</strong><br/>
-              <span class="note-muted">${escapeHtml(item.artist_title || "Unknown Artist")} · Art Institute of Chicago (Public Domain)</span>
-            </div>
-          </button>
-        `;
-      })
+      .map((item) => `
+        <button type="button" class="api-result-item pick-api-art-btn"
+          data-title="${escapeHtml(item.title)}"
+          data-artist="${escapeHtml(item.artistDisplayName || artist)}"
+          data-museum="The Metropolitan Museum of Art"
+          data-img="${escapeHtml(item.primaryImageSmall)}">
+          <img class="api-result-thumb" src="${escapeHtml(item.primaryImageSmall)}" alt="" />
+          <div>
+            <strong>${escapeHtml(item.title)}</strong><br/>
+            <span class="note-muted">${escapeHtml(item.artistDisplayName || "Unknown Artist")} · The Met (Public Domain)</span>
+          </div>
+        </button>
+      `)
       .join("");
   } catch (err) {
     resultsBox.innerHTML = `<span class="note-muted">Could not reach open-access API right now—essay will use the museum placard fallback.</span>`;
@@ -595,13 +606,13 @@ function bindEvents() {
     // Pick Open-Access API Image in Write Blog Modal
     const pickApiBtn = e.target.closest(".pick-api-art-btn");
     if (pickApiBtn) {
-      const { title, artist, img } = pickApiBtn.dataset;
+      const { title, artist, museum, img } = pickApiBtn.dataset;
       document.getElementById("artTitleInput").value = title;
       document.getElementById("artArtistInput").value = artist;
-      document.getElementById("artMuseumInput").value = "Art Institute of Chicago";
+      document.getElementById("artMuseumInput").value = museum || "The Metropolitan Museum of Art";
       state.draftArtworkImage = {
         image_url: img,
-        attribution: "Public Domain · Art Institute of Chicago Open Access API"
+        attribution: `Public Domain · ${museum || "The Met"} Open Access API`
       };
       document.getElementById("apiSearchResults").classList.add("hidden");
       const preview = document.getElementById("selectedArtPreview");
