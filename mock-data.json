@@ -242,5 +242,49 @@
       "members": ["Hannah", "Claire"],
       "posts": []
     }
+  ],
+  "blogs": [
+    {
+      "id": "blog_01",
+      "author": "Kenji",
+      "title": "Stillness Inside the Storm: Looking Closely at Hokusai's Great Wave",
+      "artwork": {
+        "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
+        "artist": "Katsushika Hokusai",
+        "museum": "Art Institute of Chicago",
+        "image_url": "https://www.artic.edu/iiif/2/d5324041-c93b-9902-7956-68c9808a015a/full/843,/0/default.jpg",
+        "attribution": "Public Domain · Art Institute of Chicago Open Access API"
+      },
+      "body": "Everyone recognizes the giant claw-like crest of foam, yet what always pulls me back to this woodblock print is the quiet geometry underneath it. Mount Fuji sits tiny and completely unmoved in the background, framed right inside the curve of the wave.\n\nIf you trace the curve of the water, it mirrors the exact slope of the mountain—almost as if the ocean and Fuji are breathing in the same rhythm. When you see an original impression in person, the Prussian blue pigment (bero-ai) has a depth that no screen ever quite captures.",
+      "created_at": "3 days ago"
+    },
+    {
+      "id": "blog_02",
+      "author": "Mina",
+      "title": "Why Franz Marc's 'Blue Horse I' Feels Like Quiet Optimism",
+      "artwork": {
+        "title": "Blue Horse I (Blaues Pferd I)",
+        "artist": "Franz Marc",
+        "museum": "Städtische Galerie im Lenbachhaus, Munich",
+        "image_url": null,
+        "attribution": null
+      },
+      "body": "Every time I visit Lenbachhaus in Munich, I end up standing in front of Blue Horse I for at least ten minutes. Franz Marc had his own color theory—blue stood for calm, spiritual clarity, while yellow represented gentle joy.\n\nEven though this painting has become an icon on postcards and tote bags, standing close to the real canvas lets you see the bold, almost sculptural brushstrokes across the horse's neck and the rolling hills behind it. It feels less like a portrait of an animal and more like looking at nature from the inside out.",
+      "created_at": "1 day ago"
+    },
+    {
+      "id": "blog_03",
+      "author": "Sofia",
+      "title": "Alchemy, Music, and Light in Remedios Varo's 'Creation of the Birds'",
+      "artwork": {
+        "title": "Creation of the Birds (Creación de las aves)",
+        "artist": "Remedios Varo",
+        "museum": "Museo de Arte Moderno, Mexico City",
+        "image_url": null,
+        "attribution": null
+      },
+      "body": "Remedios Varo painted worlds that feel like quiet laboratories of imagination. In Creation of the Birds, an owl-like artist sits at a desk using a magnifying glass to focus starlight onto her paper—and the birds she paints literally lift off the page into flight.\n\nWhat fascinates me is how warm and meditative her surrealism feels compared to the shock-value surrealism of her contemporaries. Every detail—the violin-shaped brush, the distillation flasks of primary colors—celebrates the act of making art itself.",
+      "created_at": "5 hours ago"
+    }
   ]
 }
