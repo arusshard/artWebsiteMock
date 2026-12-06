@@ -17,14 +17,31 @@ let state = {
 
 async function init() {
   try {
+    const res = await fetch("./mock-data.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const seed = await res.json();
+
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      state = JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      // Keep any custom profiles created in localStorage that aren't in mock-data.json
+      const seedIds = new Set(seed.profiles.map((p) => p.id));
+      const customProfiles = (parsed.profiles || []).filter((p) => !seedIds.has(p.id));
+
+      state = {
+        ...parsed,
+        profiles: [...customProfiles, ...seed.profiles],
+        groups: parsed.groups?.length ? parsed.groups : seed.groups
+      };
     } else {
-      await loadSeedData();
+      state.profiles = seed.profiles;
+      state.groups = seed.groups;
     }
+    saveState();
   } catch (err) {
-    console.error("Error loading seed data:", err);
+    console.error("Error loading mock-data.json:", err);
+    document.getElementById("peopleResultsMeta").textContent =
+      `Could not load mock-data.json (${err.message}).`;
   }
   bindEvents();
   render();
